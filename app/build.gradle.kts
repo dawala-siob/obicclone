@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersionCode = 9
-val appVersionName = "0.4.5"
+val appVersionCode = 10
+val appVersionName = "0.5.0"
 
 base {
     archivesName.set("OpenClone-$appVersionName")

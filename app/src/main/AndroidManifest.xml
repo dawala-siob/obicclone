@@ -11,6 +11,12 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
+        In-app updates only: check version.json and download the new APK
+        from GitHub (dawala-siob/openclone). Cloning itself stays offline.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
         Picking a custom icon uses the Storage Access Framework
         (ActivityResultContracts.GetContent), which grants read access to the
         single picked image. No media permission is declared, so the app asks

@@ -44,7 +44,7 @@
 
 OpenClone builds a new, separately installable APK from an app that is already installed on your Android device. The clone gets its own package name and is signed with an OpenClone-managed key, so Android treats it as a different app — a second account, a second profile, or a sandboxed copy without touching the original installation.
 
-Everything runs on the phone. OpenClone has no account system, no ads, no analytics, and no remote cloning service. The manifest does not request the `INTERNET` permission.
+Everything runs on the phone. OpenClone has no account system, no ads, no analytics, and no remote cloning service. The `INTERNET` permission is used only by the in-app updater in this fork to check `version.json` and download new OpenClone releases from GitHub (`dawala-siob/openclone`); cloning itself stays fully offline.
 
 > OpenClone changes the **app package identity**. It does **not** spoof the device, patch DEX or native code, bypass signature verification, or bypass Play Integrity. See [Compatibility and limitations](#compatibility-and-limitations).
 
@@ -182,7 +182,7 @@ OpenClone is meant for personal use with apps you are entitled to use. Do not us
 ## Privacy and security
 
 - All APK processing happens on the device.
-- No account, no remote cloning server, no `INTERNET` permission in the manifest.
+- No account and no remote cloning server. The `INTERNET` permission exists solely for the in-app updater (checking and downloading OpenClone updates from GitHub releases); no clone data ever leaves the device.
 - No advertising or analytics SDK in the dependencies.
 - The optional custom icon is read through Android's Storage Access Framework for a single picked image; no broad media or storage permission is requested.
 - Generated APKs, clone metadata, and the signing keystore live in OpenClone's private app storage.

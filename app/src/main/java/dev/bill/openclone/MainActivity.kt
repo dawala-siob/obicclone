@@ -27,6 +27,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: AppListAdapter
+    private lateinit var apkInstaller: ApkInstaller
 
     private var allApps: List<InstalledApp> = emptyList()
     private var query: String = ""
@@ -63,6 +64,11 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.select(BottomNavView.Tab.APPS)
         renderChips()
 
+        apkInstaller = ApkInstaller(this)
+        // Automatic update check, throttled to once a day inside AppUpdater
+        // and silent when offline or already up to date.
+        AppUpdater.checkAndPrompt(this, manual = false, installer = apkInstaller)
+
         // No loadApps() here: onResume runs immediately after onCreate and
         // owns the refresh, so loading in both places started the same
         // package scan twice on every cold start.
@@ -70,7 +76,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::apkInstaller.isInitialized) apkInstaller.onResume()
         loadApps()
+    }
+
+    override fun onPause() {
+        if (::apkInstaller.isInitialized) apkInstaller.onPause()
+        super.onPause()
     }
 
     private fun loadApps() {

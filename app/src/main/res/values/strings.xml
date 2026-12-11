@@ -161,8 +161,22 @@
     <string name="settings_auto_sign">Tanda tangan otomatis</string>
     <string name="settings_auto_sign_desc">Menandatangani APK secara otomatis</string>
     <string name="settings_group_info">Info</string>
+    <string name="settings_update">Periksa pembaruan</string>
+    <string name="settings_update_desc">Versi terpasang %1$s • Ketuk untuk memeriksa</string>
+    <string name="settings_update_desc_default">Ketuk untuk memeriksa pembaruan</string>
+    <string name="update_checking">Memeriksa pembaruan…</string>
+    <string name="update_check_failed">Gagal memeriksa pembaruan. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="update_up_to_date">OpenClone sudah versi terbaru (%1$s).</string>
+    <string name="update_available_title">Pembaruan tersedia</string>
+    <string name="update_available_body">Versi baru OpenClone tersedia.\nTerpasang: %1$s\nTerbaru: %2$s</string>
+    <string name="update_download_install">Unduh &amp; pasang</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_downloading_title">Mengunduh pembaruan</string>
+    <string name="update_downloading_progress">OpenClone %1$s — %2$d%%</string>
+    <string name="update_download_failed">Unduhan pembaruan gagal. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="update_hash_mismatch">File pembaruan tidak lolos verifikasi SHA-256, jadi tidak dipasang. Coba lagi nanti.</string>
     <string name="settings_about">Tentang OpenClone</string>
-    <string name="settings_about_desc">v0.4.5 • Versi, lisensi, dan kredit</string>
+    <string name="settings_about_desc">v0.5.0 • Versi, lisensi, dan kredit</string>
     <string name="settings_dark_only">OpenClone hanya tersedia dalam tema gelap.</string>
     <string name="settings_sign_required">APK harus ditandatangani agar bisa dipasang.</string>
     <string name="settings_storage_body">Clone disimpan di penyimpanan privat aplikasi:\n\n%1$s\n\nGunakan Riwayat Clone untuk memasang atau membagikan APK.</string>
@@ -208,7 +222,7 @@
 
     <!-- Tentang -->
     <string name="title_about">Tentang</string>
-    <string name="version_label">v0.4.5</string>
+    <string name="version_label">v0.5.0</string>
     <string name="version_label_format">v%1$s</string>
     <string name="about_link_unavailable">Tidak ada aplikasi untuk membuka tautan ini.</string>
     <string name="about_description">Aplikasi open-source untuk membuat\nsalinan aplikasi Android.</string>

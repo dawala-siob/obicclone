@@ -36,6 +36,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var keystoreManager: KeystoreManager
+    private lateinit var apkInstaller: ApkInstaller
 
     /** Guards switch listeners while the UI is being seeded. */
     private var seedingSwitches = false
@@ -78,6 +79,15 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, AboutActivity::class.java))
         }
 
+        apkInstaller = ApkInstaller(this)
+        binding.updateStatus.text = getString(
+            R.string.settings_update_desc,
+            AppUpdater.currentVersionName(this),
+        )
+        binding.updateRow.setOnClickListener {
+            AppUpdater.checkAndPrompt(this, manual = true, installer = apkInstaller)
+        }
+
         binding.keystoreStatusRow.setOnClickListener { showKeyDetails() }
         binding.exportKeystoreRow.setOnClickListener { startExport() }
         binding.importKeystoreRow.setOnClickListener { startImport() }
@@ -113,7 +123,13 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::apkInstaller.isInitialized) apkInstaller.onResume()
         refreshKeystoreStatus()
+    }
+
+    override fun onPause() {
+        if (::apkInstaller.isInitialized) apkInstaller.onPause()
+        super.onPause()
     }
 
     /**
