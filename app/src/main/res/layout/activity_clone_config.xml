@@ -183,6 +183,80 @@
                     tools:text="Otomatis membuat 3 salinan: Facebook (Clone 1) s/d Facebook (Clone 3)"
                     tools:visibility="visible" />
 
+                <!-- Batch per unit usaha: satu nama unit per baris -->
+                <TextView
+                    style="@style/Text.OpenClone.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/label_unit_batch" />
+
+                <TextView
+                    style="@style/Text.OpenClone.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/unit_batch_hint" />
+
+                <EditText
+                    android:id="@+id/unitNamesInput"
+                    style="@style/Text.OpenClone.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="top|start"
+                    android:hint="@string/unit_names_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine"
+                    android:minLines="2"
+                    android:paddingStart="14dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="10dp"
+                    android:textColor="@color/accent_white"
+                    android:textColorHint="@color/text_muted"
+                    android:textSize="14sp"
+                    tools:ignore="Autofill" />
+
+                <TextView
+                    android:id="@+id/templateFieldLabel"
+                    style="@style/Text.OpenClone.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/label_name_template"
+                    android:visibility="gone" />
+
+                <EditText
+                    android:id="@+id/templateInput"
+                    style="@style/Text.OpenClone.ItemTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="@string/name_template_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:singleLine="true"
+                    android:text="{app} {unit}"
+                    android:textColor="@color/accent_white"
+                    android:textColorHint="@color/text_muted"
+                    android:textSize="15sp"
+                    android:visibility="gone"
+                    tools:ignore="Autofill,HardcodedText" />
+
+                <LinearLayout
+                    android:id="@+id/unitPreviewContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/nameFieldLabel"
                     style="@style/Text.OpenClone.Label"

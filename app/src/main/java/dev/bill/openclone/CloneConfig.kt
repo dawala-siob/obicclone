@@ -12,6 +12,8 @@ data class CloneConfig(
     val iconBytes: ByteArray?,
     /** Warna penanda pada ikon clone, supaya clone antar-unit gampang dibedakan. */
     val markerColor: CloneMarkerColor = CloneMarkerColor.NONE,
+    /** Huruf awal/nomor unit yang digambar sebagai badge pada ikon clone. */
+    val badgeText: String = "",
     /**
      * Drop the `com.google.android.gms.permission.AD_ID` permission from the
      * clone's manifest. Without it the system reports a zeroed advertising ID
@@ -40,7 +42,12 @@ data class CloneResult(
     val identityNotes: List<String> = emptyList(),
 )
 
-/** One finished clone, remembered so it can be re-installed later. */
+/**
+ * One finished clone, remembered so it can be re-installed, have its
+ * identity edited, and be rebuilt when the master app updates. Fields added
+ * after the first release are optional with defaults so old history files
+ * still load (masterVersionCode 0 means "unknown, from an old record").
+ */
 data class CloneRecord(
     val originalPackage: String,
     val originalLabel: String,
@@ -48,6 +55,14 @@ data class CloneRecord(
     val newLabel: String,
     val fileName: String,
     val createdAt: Long,
+    val markerColor: CloneMarkerColor = CloneMarkerColor.NONE,
+    val badgeText: String = "",
+    /** Nama file ikon custom di filesDir/clone-icons, atau null bila ikon master. */
+    val customIconFileName: String? = null,
+    /** versionCode aplikasi master saat clone ini dibuat; 0 = catatan lama. */
+    val masterVersionCode: Long = 0L,
+    val masterVersionName: String? = null,
+    val stripAdId: Boolean = false,
 )
 
 const val MAX_BATCH_CLONES = 20
@@ -56,6 +71,10 @@ data class BatchCloneSpec(
     val cloneNumber: Int,
     val newLabel: String,
     val newPackage: String,
+    /** Nama unit usaha untuk clone ini, kosong pada batch nomor biasa. */
+    val unitName: String = "",
+    val markerColor: CloneMarkerColor = CloneMarkerColor.NONE,
+    val badgeText: String = "",
 )
 
 fun nextCloneNumber(originalPackage: String, existingPackages: Set<String>): Int {
@@ -202,4 +221,137 @@ fun markerForBatch(selected: CloneMarkerColor, index: Int): CloneMarkerColor {
     val palette = CloneMarkerColor.values().filter { it.argb != null }
     val start = palette.indexOf(selected).coerceAtLeast(0)
     return palette[(start + index.coerceAtLeast(0)) % palette.size]
+}
+
+/** Pisah daftar nama unit: satu nama per baris, kosong dan duplikat dibuang. */
+fun parseUnitNames(text: String): List<String> {
+    val seen = HashSet<String>()
+    return text.lines()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && seen.add(it.lowercase()) }
+        .take(MAX_BATCH_CLONES)
+}
+
+/**
+ * Slug package dari nama unit: huruf kecil, aksen dibuang, selain huruf/angka
+ * jadi pemisah yang dibuang, diawali huruf. "Unit A" -> "unita",
+ * "Toko 2" -> "toko2", "2R" -> "u2r".
+ */
+fun slugifyUnitName(unitName: String): String {
+    val normalized = java.text.Normalizer.normalize(unitName, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .lowercase()
+    val slug = normalized.filter { it.isLetterOrDigit() }.take(24)
+    return when {
+        slug.isEmpty() -> "unit"
+        slug.first().isDigit() -> "u$slug"
+        else -> slug
+    }
+}
+
+/** Badge ikon dari nama unit: huruf awal dua kata pertama, mis. "Unit A" -> "UA". */
+fun badgeTextForUnit(unitName: String, fallbackNumber: Int): String {
+    val initials = unitName.trim().split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
+        .take(2)
+        .mapNotNull { word -> word.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() }
+        .joinToString("")
+    return initials.ifEmpty { fallbackNumber.coerceAtLeast(1).toString() }
+}
+
+/**
+ * Template nama clone. Placeholder: {app} nama master, {unit} nama unit,
+ * {n} nomor urut. Tanpa placeholder, nama unit ditambahkan di belakang.
+ */
+fun applyCloneNameTemplate(
+    template: String,
+    appLabel: String,
+    unitName: String,
+    index: Int,
+): String {
+    val base = template.trim().ifEmpty { "{app} {unit}" }
+    val rendered = base
+        .replace("{app}", appLabel.trim())
+        .replace("{unit}", unitName.trim())
+        .replace("{n}", (index + 1).toString())
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    return when {
+        rendered.isEmpty() -> unitName.trim()
+        "{unit}" in base || unitName.isBlank() -> rendered
+        else -> "$rendered ${unitName.trim()}"
+    }
+}
+
+/**
+ * Batch clone per unit usaha: package dari slug unit (bentrok diberi akhiran
+ * angka), label dari template, warna penanda berputar mulai dari pilihan
+ * pengguna (atau merah bila pengguna memilih Tanpa, supaya tiap unit tetap
+ * beda warna), badge huruf awal unit.
+ */
+fun buildUnitCloneSpecs(
+    originalPackage: String,
+    originalLabel: String,
+    nameTemplate: String,
+    unitNames: List<String>,
+    existingPackages: Set<String>,
+    selectedMarker: CloneMarkerColor,
+): List<BatchCloneSpec> {
+    val units = unitNames.map { it.trim() }.filter { it.isNotEmpty() }
+        .take(MAX_BATCH_CLONES)
+    val reserved = HashSet(existingPackages).apply { add(originalPackage) }
+    val startMarker = if (selectedMarker == CloneMarkerColor.NONE) {
+        CloneMarkerColor.RED
+    } else {
+        selectedMarker
+    }
+    return units.mapIndexed { index, unit ->
+        val slug = slugifyUnitName(unit)
+        var pkg = "$originalPackage.$slug"
+        var suffix = 2
+        while (pkg in reserved) {
+            pkg = "$originalPackage.$slug$suffix"
+            suffix++
+        }
+        reserved += pkg
+        BatchCloneSpec(
+            cloneNumber = index + 1,
+            newLabel = applyCloneNameTemplate(nameTemplate, originalLabel, unit, index),
+            newPackage = pkg,
+            unitName = unit,
+            markerColor = markerForBatch(startMarker, index),
+            badgeText = badgeTextForUnit(unit, index + 1),
+        )
+    }
+}
+
+enum class CloneUpdateState {
+    UP_TO_DATE,
+    OUTDATED,
+    MASTER_MISSING,
+    UNKNOWN,
+}
+
+/**
+ * Status update satu clone. [recordMasterVersionCode] adalah versi master
+ * saat clone dibuat (0 untuk catatan lama); untuk catatan lama dipakai
+ * [installedCloneVersionCode] sebagai patokan. Master tidak terpasang
+ * dilaporkan terpisah supaya bisa dilewati dengan alasan jelas.
+ */
+fun cloneUpdateState(
+    recordMasterVersionCode: Long,
+    installedCloneVersionCode: Long,
+    currentMasterVersionCode: Long?,
+): CloneUpdateState {
+    if (currentMasterVersionCode == null) return CloneUpdateState.MASTER_MISSING
+    val base = when {
+        recordMasterVersionCode > 0L -> recordMasterVersionCode
+        installedCloneVersionCode > 0L -> installedCloneVersionCode
+        else -> return CloneUpdateState.UNKNOWN
+    }
+    return if (currentMasterVersionCode > base) {
+        CloneUpdateState.OUTDATED
+    } else {
+        CloneUpdateState.UP_TO_DATE
+    }
 }

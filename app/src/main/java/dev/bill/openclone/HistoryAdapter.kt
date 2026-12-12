@@ -15,6 +15,9 @@ data class HistoryEntry(
     val record: CloneRecord,
     val fileSize: Long,
     val fileExists: Boolean,
+    val updateState: CloneUpdateState = CloneUpdateState.UNKNOWN,
+    val masterVersionName: String? = null,
+    val masterVersionCode: Long? = null,
 )
 
 /**
@@ -28,6 +31,8 @@ class HistoryAdapter(
     private val onInstall: (HistoryEntry) -> Unit,
     private val onShare: (HistoryEntry) -> Unit,
     private val onDelete: (HistoryEntry) -> Unit,
+    private val onEditIdentity: (HistoryEntry) -> Unit = {},
+    private val onUpdateClone: (HistoryEntry) -> Unit = {},
 ) : RecyclerView.Adapter<HistoryAdapter.ViewHolder>() {
 
     class ViewHolder(val binding: ItemHistoryBinding) : RecyclerView.ViewHolder(binding.root)
@@ -51,7 +56,7 @@ class HistoryAdapter(
         )
         holder.binding.historyIcon.contentDescription = record.newLabel
         holder.binding.historyName.text = record.newLabel
-        holder.binding.historyMeta.text = if (entry.fileExists) {
+        val baseMeta = if (entry.fileExists) {
             context.getString(
                 R.string.history_meta_format,
                 formatSize(entry.fileSize),
@@ -60,6 +65,19 @@ class HistoryAdapter(
         } else {
             context.getString(R.string.history_missing_file)
         }
+        val statusMeta = when (entry.updateState) {
+            CloneUpdateState.OUTDATED -> context.getString(
+                R.string.history_update_available,
+                entry.masterVersionName ?: entry.masterVersionCode?.toString().orEmpty(),
+            )
+            CloneUpdateState.MASTER_MISSING ->
+                context.getString(R.string.history_master_missing)
+            CloneUpdateState.UP_TO_DATE ->
+                context.getString(R.string.history_up_to_date)
+            CloneUpdateState.UNKNOWN -> null
+        }
+        holder.binding.historyMeta.text =
+            if (statusMeta == null) baseMeta else "$baseMeta • $statusMeta"
         holder.binding.historyStatus.visibility =
             if (entry.fileExists) View.VISIBLE else View.GONE
 
@@ -89,13 +107,19 @@ class HistoryAdapter(
     private fun showMenu(anchor: View, entry: HistoryEntry) {
         val popup = PopupMenu(anchor.context, anchor)
         popup.menu.add(0, MENU_INSTALL, 0, R.string.history_install)
-        popup.menu.add(0, MENU_SHARE, 1, R.string.history_share)
-        popup.menu.add(0, MENU_DELETE, 2, R.string.history_delete)
+        if (entry.updateState == CloneUpdateState.OUTDATED) {
+            popup.menu.add(0, MENU_UPDATE, 1, R.string.history_update_clone)
+        }
+        popup.menu.add(0, MENU_EDIT_IDENTITY, 2, R.string.history_edit_identity)
+        popup.menu.add(0, MENU_SHARE, 3, R.string.history_share)
+        popup.menu.add(0, MENU_DELETE, 4, R.string.history_delete)
         popup.menu.findItem(MENU_INSTALL).isEnabled = entry.fileExists
         popup.menu.findItem(MENU_SHARE).isEnabled = entry.fileExists
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_INSTALL -> onInstall(entry)
+                MENU_UPDATE -> onUpdateClone(entry)
+                MENU_EDIT_IDENTITY -> onEditIdentity(entry)
                 MENU_SHARE -> onShare(entry)
                 MENU_DELETE -> onDelete(entry)
             }
@@ -115,12 +139,14 @@ class HistoryAdapter(
 
     private val HistoryEntry.contentKey: String
         get() = "${record.newLabel}|${record.fileName}|${record.createdAt}|" +
-            "$fileExists|$fileSize"
+            "$fileExists|$fileSize|$updateState|$masterVersionCode"
 
     private companion object {
         const val ICON_DP = 48
         const val MENU_INSTALL = 1
         const val MENU_SHARE = 2
         const val MENU_DELETE = 3
+        const val MENU_EDIT_IDENTITY = 4
+        const val MENU_UPDATE = 5
     }
 }

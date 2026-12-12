@@ -151,4 +151,90 @@ class CloneConfigTest {
         assertEquals(CloneMarkerColor.NONE, cloneMarkerFromName("tidak-ada"))
         assertEquals(CloneMarkerColor.NONE, cloneMarkerFromName(null))
     }
+
+    @Test
+    fun `parseUnitNames trims blanks and duplicates`() {
+        assertEquals(
+            listOf("Unit A", "Toko B"),
+            parseUnitNames(" Unit A \n\nToko B\nunit a\n"),
+        )
+    }
+
+    @Test
+    fun `slugifyUnitName makes package safe slug`() {
+        assertEquals("unita", slugifyUnitName("Unit A"))
+        assertEquals("toko2", slugifyUnitName("Toko 2"))
+        assertEquals("u2r", slugifyUnitName("2R"))
+        assertEquals("cafe", slugifyUnitName("Café"))
+        assertEquals("unit", slugifyUnitName("!!!"))
+    }
+
+    @Test
+    fun `badgeTextForUnit uses initials`() {
+        assertEquals("UA", badgeTextForUnit("Unit A", 1))
+        assertEquals("TB", badgeTextForUnit("Toko Berkah", 2))
+        assertEquals("3", badgeTextForUnit("!!!", 3))
+    }
+
+    @Test
+    fun `applyCloneNameTemplate renders placeholders`() {
+        assertEquals(
+            "SIOBI POS Unit A",
+            applyCloneNameTemplate("{app} {unit}", "SIOBI POS", "Unit A", 0),
+        )
+        assertEquals(
+            "POS 2 - Toko B",
+            applyCloneNameTemplate("POS {n} - {unit}", "SIOBI POS", "Toko B", 1),
+        )
+        assertEquals(
+            "SIOBI POS Unit A",
+            applyCloneNameTemplate("SIOBI POS", "SIOBI POS", "Unit A", 0),
+        )
+    }
+
+    @Test
+    fun `buildUnitCloneSpecs auto package label color and badge`() {
+        val specs = buildUnitCloneSpecs(
+            originalPackage = "id.mrobis.siobipos",
+            originalLabel = "SIOBI POS",
+            nameTemplate = "{app} {unit}",
+            unitNames = listOf("Unit A", "Unit B", "Unit A"),
+            existingPackages = setOf("id.mrobis.siobipos.unita"),
+            selectedMarker = CloneMarkerColor.NONE,
+        )
+        assertEquals(3, specs.size)
+        assertEquals("SIOBI POS Unit A", specs[0].newLabel)
+        assertEquals("id.mrobis.siobipos.unita2", specs[0].newPackage)
+        assertEquals(CloneMarkerColor.RED, specs[0].markerColor)
+        assertEquals("UA", specs[0].badgeText)
+        assertEquals("id.mrobis.siobipos.unitb", specs[1].newPackage)
+        assertEquals(CloneMarkerColor.GREEN, specs[1].markerColor)
+        assertEquals("id.mrobis.siobipos.unita3", specs[2].newPackage)
+        assertTrue(specs.all { isValidPackageName(it.newPackage) })
+    }
+
+    @Test
+    fun `cloneUpdateState detects outdated missing and old records`() {
+        assertEquals(
+            CloneUpdateState.OUTDATED,
+            cloneUpdateState(10L, 10L, 12L),
+        )
+        assertEquals(
+            CloneUpdateState.UP_TO_DATE,
+            cloneUpdateState(12L, 12L, 12L),
+        )
+        assertEquals(
+            CloneUpdateState.MASTER_MISSING,
+            cloneUpdateState(10L, 10L, null),
+        )
+        // Catatan lama tanpa masterVersionCode memakai versi clone terpasang.
+        assertEquals(
+            CloneUpdateState.OUTDATED,
+            cloneUpdateState(0L, 9L, 12L),
+        )
+        assertEquals(
+            CloneUpdateState.UNKNOWN,
+            cloneUpdateState(0L, 0L, 12L),
+        )
+    }
 }

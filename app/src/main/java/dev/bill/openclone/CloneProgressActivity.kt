@@ -46,6 +46,8 @@ class CloneProgressActivity : AppCompatActivity() {
 
     private val batchActionButtons = LinkedHashMap<String, TextView>()
     private var activeInstallingPackage: String? = null
+    private var jobMode: String = MODE_CREATE
+    private val installedThisSession = HashSet<String>()
 
     private val resultBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = goHome()
@@ -62,12 +64,15 @@ class CloneProgressActivity : AppCompatActivity() {
                     activeInstallingPackage = targetPackage
                 }
                 else -> {
+                    if (status == PackageInstaller.STATUS_SUCCESS) {
+                        installedThisSession += targetPackage
+                    }
                     if (activeInstallingPackage == targetPackage) {
                         activeInstallingPackage = null
                     }
                 }
             }
-            if (results.size > 1) {
+            if (results.isNotEmpty()) {
                 refreshBatchInstallStates()
             }
         }
@@ -78,6 +83,7 @@ class CloneProgressActivity : AppCompatActivity() {
 
         val restored = savedInstanceState
         if (restored != null && restored.getBoolean(STATE_DONE)) {
+            jobMode = restored.getString(STATE_MODE) ?: MODE_CREATE
             val restoredResults = restoreResultsFromState(restored)
             if (restoredResults.isNotEmpty()) {
                 showResults(
@@ -94,7 +100,7 @@ class CloneProgressActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         apkInstaller.onResume()
-        if (results.size > 1) {
+        if (results.isNotEmpty()) {
             refreshBatchInstallStates()
         }
     }
@@ -118,6 +124,7 @@ class CloneProgressActivity : AppCompatActivity() {
         outState.putStringArrayList(STATE_COMPAT_NOTES, ArrayList(first.compatNotes))
         outState.putStringArrayList(STATE_IDENTITY_NOTES, ArrayList(first.identityNotes))
         outState.putString(STATE_BATCH_WARNING, batchWarning)
+        outState.putString(STATE_MODE, jobMode)
     }
 
     private fun restoreResultsFromState(state: Bundle): List<CloneResult> {
@@ -166,81 +173,147 @@ class CloneProgressActivity : AppCompatActivity() {
         binding.progressRing.progress = 5
     }
 
+    private data class CloneJob(
+        val masterPackage: String,
+        val masterLabel: String,
+        val newPackage: String,
+        val newLabel: String,
+        val markerColor: CloneMarkerColor,
+        val badgeText: String,
+        val iconPath: String?,
+        val stripAdId: Boolean,
+    )
+
+    private fun parseJobs(): List<CloneJob> {
+        val json = intent.getStringExtra(EXTRA_JOBS_JSON)
+        if (!json.isNullOrBlank()) {
+            return try {
+                val array = org.json.JSONArray(json)
+                (0 until array.length()).mapNotNull { i ->
+                    val obj = array.optJSONObject(i) ?: return@mapNotNull null
+                    CloneJob(
+                        masterPackage = obj.optString("masterPackage"),
+                        masterLabel = obj.optString("masterLabel"),
+                        newPackage = obj.optString("newPackage"),
+                        newLabel = obj.optString("newLabel"),
+                        markerColor = cloneMarkerFromName(obj.optString("markerColor")),
+                        badgeText = obj.optString("badgeText"),
+                        iconPath = obj.optString("iconPath").takeIf { it.isNotBlank() },
+                        stripAdId = obj.optBoolean("stripAdId"),
+                    )
+                }.filter {
+                    it.masterPackage.isNotBlank() && it.newPackage.isNotBlank() &&
+                        it.newLabel.isNotBlank()
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        val originalPackage = intent.getStringExtra(EXTRA_ORIGINAL_PACKAGE).orEmpty()
+        val originalLabel = intent.getStringExtra(EXTRA_ORIGINAL_LABEL).orEmpty()
+        val packages = intent.getStringArrayListExtra(EXTRA_BATCH_PACKAGES)
+            ?.takeIf { it.isNotEmpty() }
+            ?: listOfNotNull(intent.getStringExtra(EXTRA_NEW_PACKAGE))
+        val labels = intent.getStringArrayListExtra(EXTRA_BATCH_LABELS)
+            ?.takeIf { it.size == packages.size }
+            ?: listOfNotNull(intent.getStringExtra(EXTRA_NEW_LABEL))
+        val markers = intent.getStringArrayListExtra(EXTRA_BATCH_MARKERS).orEmpty()
+        val badges = intent.getStringArrayListExtra(EXTRA_BATCH_BADGES).orEmpty()
+        val iconPaths = intent.getStringArrayListExtra(EXTRA_BATCH_ICON_PATHS).orEmpty()
+        val singleIcon = intent.getStringExtra(EXTRA_ICON_PATH)
+        val singleMarker = cloneMarkerFromName(intent.getStringExtra(EXTRA_MARKER_COLOR))
+        val stripAdId = intent.getBooleanExtra(EXTRA_STRIP_AD_ID, false)
+        if (originalPackage.isBlank() || packages.isEmpty() || labels.size != packages.size) {
+            return emptyList()
+        }
+        return packages.indices.map { idx ->
+            CloneJob(
+                masterPackage = originalPackage,
+                masterLabel = originalLabel,
+                newPackage = packages[idx],
+                newLabel = labels[idx],
+                markerColor = if (idx < markers.size) {
+                    cloneMarkerFromName(markers[idx])
+                } else {
+                    markerForBatch(singleMarker, idx)
+                },
+                badgeText = badges.getOrElse(idx) { "" },
+                iconPath = iconPaths.getOrElse(idx) { "" }.takeIf { it.isNotBlank() }
+                    ?: singleIcon,
+                stripAdId = stripAdId,
+            )
+        }
+    }
+
     private fun startClone() {
         if (isCloning) return
-        val originalPackage = intent.getStringExtra(EXTRA_ORIGINAL_PACKAGE)
-        val singlePkg = intent.getStringExtra(EXTRA_NEW_PACKAGE)
-        val singleLabel = intent.getStringExtra(EXTRA_NEW_LABEL)
-
-        val batchPackages = intent.getStringArrayListExtra(EXTRA_BATCH_PACKAGES)
-            ?.takeIf { it.isNotEmpty() }
-            ?: listOfNotNull(singlePkg)
-        val batchLabels = intent.getStringArrayListExtra(EXTRA_BATCH_LABELS)
-            ?.takeIf { it.size == batchPackages.size }
-            ?: listOfNotNull(singleLabel)
-
-        if (originalPackage.isNullOrBlank() || batchPackages.isEmpty() || batchLabels.size != batchPackages.size) {
+        jobMode = intent.getStringExtra(EXTRA_MODE) ?: MODE_CREATE
+        val jobs = parseJobs()
+        if (jobs.isEmpty()) {
             toast(getString(R.string.error_app_not_found))
             finish()
             return
         }
 
         isCloning = true
-        val originalLabel = intent.getStringExtra(EXTRA_ORIGINAL_LABEL).orEmpty()
-        val iconPath = intent.getStringExtra(EXTRA_ICON_PATH)
-        val stripAdId = intent.getBooleanExtra(EXTRA_STRIP_AD_ID, false)
-        val markerColor = cloneMarkerFromName(intent.getStringExtra(EXTRA_MARKER_COLOR))
         val compatMode = SettingsActivity.isCompatModeEnabled(this)
 
         lifecycleScope.launch {
             val completed = mutableListOf<CloneResult>()
+            val failures = mutableListOf<String>()
             try {
-                val (app, rawCustomBytes) = withContext(Dispatchers.IO) {
-                    val installed = AppRepository(this@CloneProgressActivity)
-                        .findInstalledApp(originalPackage)
-                    val customFile = iconPath?.let { File(it) }?.takeIf { it.exists() }
-                    val customBytes = customFile?.let { runCatching { it.readBytes() }.getOrNull() }
-                    installed to customBytes
-                }
-                if (app == null) {
-                    fail(getString(R.string.error_app_not_found))
-                    return@launch
-                }
-
-                val total = batchPackages.size
+                val repository = AppRepository(this@CloneProgressActivity)
                 val engine = CloneEngine(this@CloneProgressActivity)
                 val store = CloneStore(this@CloneProgressActivity)
-                var partialError: String? = null
+                val masterCache = HashMap<String, InstalledApp?>()
+                val total = jobs.size
 
-                for (idx in 0 until total) {
-                    val targetPkg = batchPackages[idx]
-                    val targetLabel = batchLabels[idx]
-
+                for ((idx, job) in jobs.withIndex()) {
                     try {
+                        val app = withContext(Dispatchers.IO) {
+                            if (job.masterPackage in masterCache) {
+                                masterCache[job.masterPackage]
+                            } else {
+                                repository.findInstalledApp(job.masterPackage).also {
+                                    masterCache[job.masterPackage] = it
+                                }
+                            }
+                        } ?: throw IllegalStateException(
+                            getString(R.string.error_master_missing, job.masterPackage),
+                        )
+                        val customBytes = withContext(Dispatchers.IO) {
+                            job.iconPath?.let { File(it) }?.takeIf { it.exists() }
+                                ?.let { runCatching { it.readBytes() }.getOrNull() }
+                        }
                         val config = CloneConfig(
-                            originalPackage = originalPackage,
-                            originalLabel = originalLabel.ifBlank { app.label },
-                            newPackage = targetPkg,
-                            newLabel = targetLabel,
-                            iconBytes = rawCustomBytes,
-                            markerColor = markerForBatch(markerColor, idx),
-                            stripAdId = stripAdId,
+                            originalPackage = job.masterPackage,
+                            originalLabel = job.masterLabel.ifBlank { app.label },
+                            newPackage = job.newPackage,
+                            newLabel = job.newLabel,
+                            iconBytes = customBytes,
+                            markerColor = job.markerColor,
+                            badgeText = job.badgeText,
+                            stripAdId = job.stripAdId,
                             compatMode = compatMode,
                         )
-
                         val cloned = withContext(Dispatchers.Default) {
                             engine.clone(app, config) { line ->
                                 onBatchProgress(
                                     batchIndex = idx,
                                     batchTotal = total,
-                                    cloneLabel = targetLabel,
+                                    cloneLabel = job.newLabel,
                                     line = line,
                                 )
                             }
                         }
                         if (isFinishing || isDestroyed) return@launch
-
                         withContext(Dispatchers.IO) {
+                            val iconFileName = customBytes?.let { bytes ->
+                                val dir = File(filesDir, "clone-icons").apply { mkdirs() }
+                                val file = File(dir, "${job.newPackage}.png")
+                                runCatching { file.writeBytes(bytes) }
+                                file.name
+                            }
                             store.add(
                                 CloneRecord(
                                     originalPackage = cloned.originalPackage,
@@ -249,6 +322,12 @@ class CloneProgressActivity : AppCompatActivity() {
                                     newLabel = cloned.newLabel,
                                     fileName = cloned.outputFileName,
                                     createdAt = System.currentTimeMillis(),
+                                    markerColor = job.markerColor,
+                                    badgeText = job.badgeText,
+                                    customIconFileName = iconFileName,
+                                    masterVersionCode = app.versionCode,
+                                    masterVersionName = app.versionName,
+                                    stripAdId = job.stripAdId,
                                 ),
                             )
                         }
@@ -257,19 +336,26 @@ class CloneProgressActivity : AppCompatActivity() {
                         throw e
                     } catch (e: Throwable) {
                         val readable = ApkInstaller.readableError(this@CloneProgressActivity, e)
-                        if (completed.isEmpty()) {
-                            throw e
-                        } else {
-                            partialError = readable
-                            break
-                        }
+                        failures += "${job.newLabel}: $readable"
                     }
                 }
 
+                if (completed.isEmpty()) {
+                    fail(failures.joinToString("\n").ifBlank {
+                        getString(R.string.error_app_not_found)
+                    })
+                    return@launch
+                }
                 onFinished()
                 showResults(
                     clonedList = completed,
-                    warning = partialError?.let { getString(R.string.batch_partial_warning, it) },
+                    warning = failures.takeIf { it.isNotEmpty() }?.let {
+                        getString(
+                            R.string.batch_failures_summary,
+                            it.size,
+                            it.joinToString("\n"),
+                        )
+                    },
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -370,8 +456,14 @@ class CloneProgressActivity : AppCompatActivity() {
         renderNoteList(view.identityList, view.identityCard, first.identityNotes)
 
         if (clonedList.size == 1) {
-            view.resultHeadline.setText(R.string.success_headline)
-            view.resultSubtitle.setText(R.string.success_subtitle)
+            if (jobMode == MODE_CREATE) {
+                view.resultHeadline.setText(R.string.success_headline)
+                view.resultSubtitle.setText(R.string.success_subtitle)
+            } else {
+                view.resultHeadline.setText(R.string.success_update_headline)
+                view.resultSubtitle.setText(R.string.success_update_subtitle)
+                view.installButton.setText(R.string.batch_item_install_update)
+            }
             view.singleSummaryCard.visibility = View.VISIBLE
             view.batchListCard.visibility = View.GONE
             view.secondaryActionsRow.visibility = View.VISIBLE
@@ -392,8 +484,15 @@ class CloneProgressActivity : AppCompatActivity() {
             view.shareButton.setOnClickListener { shareClone(first) }
             view.viewFileButton.setOnClickListener { viewCloneFile(first) }
         } else {
-            view.resultHeadline.text = getString(R.string.success_batch_headline, clonedList.size)
-            view.resultSubtitle.setText(R.string.success_batch_subtitle)
+            view.resultHeadline.text = getString(
+                if (jobMode == MODE_CREATE) R.string.success_batch_headline
+                else R.string.success_update_batch_headline,
+                clonedList.size,
+            )
+            view.resultSubtitle.setText(
+                if (jobMode == MODE_CREATE) R.string.success_batch_subtitle
+                else R.string.success_update_subtitle,
+            )
             view.singleSummaryCard.visibility = View.GONE
             view.batchListCard.visibility = View.VISIBLE
             view.secondaryActionsRow.visibility = View.GONE
@@ -497,11 +596,17 @@ class CloneProgressActivity : AppCompatActivity() {
 
     private fun refreshBatchInstallStates() {
         val view = resultBinding ?: return
-        if (results.size <= 1) return
+        if (results.isEmpty()) return
+        val overwrite = jobMode != MODE_CREATE
+        if (results.size == 1 && !overwrite) return
 
         var installedCount = 0
         for (item in results) {
-            val isInstalled = isPackageInstalledFast(item.newPackage)
+            val isInstalled = if (overwrite) {
+                item.newPackage in installedThisSession
+            } else {
+                isPackageInstalledFast(item.newPackage)
+            }
             if (isInstalled) {
                 installedCount++
                 if (activeInstallingPackage == item.newPackage) {
@@ -520,7 +625,10 @@ class CloneProgressActivity : AppCompatActivity() {
                                 R.color.text_secondary,
                             ),
                         )
-                        text = getString(R.string.batch_item_installed)
+                        text = getString(
+                            if (overwrite) R.string.batch_item_updated
+                            else R.string.batch_item_installed,
+                        )
                     }
                     isCurrentlyInstalling -> {
                         isEnabled = false
@@ -542,12 +650,25 @@ class CloneProgressActivity : AppCompatActivity() {
                                 R.color.text_on_white,
                             ),
                         )
-                        text = getString(R.string.batch_item_install)
+                        text = getString(
+                            if (overwrite) R.string.batch_item_install_update
+                            else R.string.batch_item_install,
+                        )
                     }
                 }
             }
         }
 
+        if (results.size == 1) {
+            val done = installedCount >= 1
+            view.installButton.isEnabled = !done
+            view.installButton.alpha = if (done) 0.7f else 1f
+            view.installButton.setText(
+                if (done) R.string.batch_item_updated
+                else R.string.batch_item_install_update,
+            )
+            return
+        }
         if (installedCount >= results.size) {
             view.installButton.isEnabled = false
             view.installButton.alpha = 0.7f
@@ -564,7 +685,11 @@ class CloneProgressActivity : AppCompatActivity() {
     }
 
     private fun installNextBatchClone() {
-        val next = results.firstOrNull { !isPackageInstalledFast(it.newPackage) }
+        val overwrite = jobMode != MODE_CREATE
+        val next = results.firstOrNull {
+            if (overwrite) it.newPackage !in installedThisSession
+            else !isPackageInstalledFast(it.newPackage)
+        }
             ?: results.firstOrNull()
             ?: return
         installSingleClone(next)
@@ -696,6 +821,14 @@ class CloneProgressActivity : AppCompatActivity() {
         const val EXTRA_ICON_PATH = "icon_path"
         const val EXTRA_STRIP_AD_ID = "strip_ad_id"
         const val EXTRA_MARKER_COLOR = "marker_color"
+        const val EXTRA_BATCH_MARKERS = "batch_markers"
+        const val EXTRA_BATCH_BADGES = "batch_badges"
+        const val EXTRA_BATCH_ICON_PATHS = "batch_icon_paths"
+        const val EXTRA_JOBS_JSON = "jobs_json"
+        const val EXTRA_MODE = "mode"
+        const val MODE_CREATE = "create"
+        const val MODE_UPDATE = "update"
+        const val MODE_EDIT_IDENTITY = "edit_identity"
 
         private const val STEP_PREPARE = 0
         private const val STEP_FINALIZE = 4
@@ -710,6 +843,7 @@ class CloneProgressActivity : AppCompatActivity() {
         private const val STATE_COMPAT_NOTES = "state_compat_notes"
         private const val STATE_IDENTITY_NOTES = "state_identity_notes"
         private const val STATE_BATCH_WARNING = "state_batch_warning"
+        private const val STATE_MODE = "state_mode"
 
         private val PROGRESS_STEPS = listOf(
             ProgressUpdate("Menyalin APK asli", 1, 12),

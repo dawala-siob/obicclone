@@ -10,22 +10,22 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dawala-siob/obiclone/releases/download/terbaru/OpenClone.apk"><b> Download the latest APK</b></a>
+  <a href="https://github.com/dawala-siob/obicclone/releases/download/terbaru/ObiClone.apk"><b> Download the latest APK</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/dawala-siob/obiclone/releases">All releases</a>
+  <a href="https://github.com/dawala-siob/obicclone/releases">All releases</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/dawala-siob/obiclone">Source code</a>
+  <a href="https://github.com/dawala-siob/obicclone">Source code</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/dawala-siob/obiclone/actions/workflows/build.yml"><img alt="Build" src="https://github.com/dawala-siob/obiclone/actions/workflows/build.yml/badge.svg"></a>
-  <a href="https://github.com/dawala-siob/obiclone/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/dawala-siob/obiclone?label=release&color=ffffff&labelColor=242424"></a>
+  <a href="https://github.com/dawala-siob/obicclone/actions/workflows/build.yml"><img alt="Build" src="https://github.com/dawala-siob/obicclone/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/dawala-siob/obicclone/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/dawala-siob/obicclone?label=release&color=ffffff&labelColor=242424"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white">
   <img alt="Minimum Android: 8.0" src="https://img.shields.io/badge/minAndroid-8.0%20(API%2026)-242424">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-ffffff?labelColor=242424"></a>
   <img alt="No ads" src="https://img.shields.io/badge/ads-none-242424">
-  <a href="https://github.com/dawala-siob/obiclone/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dawala-siob/obiclone/total?label=downloads&color=ffffff&labelColor=242424"></a>
+  <a href="https://github.com/dawala-siob/obicclone/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dawala-siob/obicclone/total?label=downloads&color=ffffff&labelColor=242424"></a>
 </p>
 
 ---
@@ -44,7 +44,7 @@
 
 ObiClone builds a new, separately installable APK from an app that is already installed on your Android device. The clone gets its own package name and is signed with an ObiClone-managed key, so Android treats it as a different app — a second account, a second profile, or a sandboxed copy without touching the original installation.
 
-Everything runs on the phone. ObiClone has no account system, no ads, no analytics, and no remote cloning service. The `INTERNET` permission is used only by the in-app updater in this fork to check `version.json` and download new ObiClone releases from GitHub (`dawala-siob/obiclone`); cloning itself stays fully offline.
+Everything runs on the phone. ObiClone has no account system, no ads, no analytics, and no remote cloning service. The `INTERNET` permission is used only by the in-app updater in this fork to check `version.json` and download new ObiClone releases from GitHub (`dawala-siob/obicclone`); cloning itself stays fully offline.
 
 > ObiClone changes the **app package identity**. It does **not** spoof the device, patch DEX or native code, bypass signature verification, or bypass Play Integrity. See [Compatibility and limitations](#compatibility-and-limitations).
 
@@ -62,7 +62,8 @@ Everything runs on the phone. ObiClone has no account system, no ads, no analyti
 - Suggested clone label and package name (`com.example.app.clone1`, `.clone2`, …), skipping names that are already taken.
 - Editable label and package name, validated before the clone starts.
 - Optional custom launcher icon picked through Android's system file picker (no gallery permission).
-- Optional color marker (ring + dot) drawn on the clone icon, rotating per clone in a batch, so clones for different business units are easy to tell apart.
+- Optional color marker (ring + badge) drawn on the clone icon, rotating per clone in a batch, so clones for different business units are easy to tell apart.
+- Batch clone per business unit: paste one unit name per line, use a name template such as `{app} {unit}`, and ObiClone generates each clone's label, package name, marker color, and initial badge automatically, with a per-row preview you can edit before processing.
 - Advanced panel showing the source app version and the split APK count.
 - Optional **Advertising ID permission removal** — the clone no longer declares `com.google.android.gms.permission.AD_ID`, so it reads a zeroed advertising ID instead of the device-wide one.
 
@@ -87,6 +88,7 @@ The result screen reports what may affect the clone instead of leaving you to gu
 - Install the generated APK through Android's package installer.
 - Share the generated APK with any app through the system share sheet.
 - Clone history keeps every finished clone, so an APK can be re-installed, shared, or deleted later without cloning again.
+- History records each clone's identity and the master version it was built from. When the master app updates, outdated clones are flagged and **Update Semua Clone** rebuilds them all from the new master with the same package, label, icon, marker, and signing key, installing over the old clones so their data is preserved. Clone name/icon/marker can also be edited from history the same way.
 - Search inside the history and see the stored size and creation time.
 
 ### Settings and signing key
@@ -98,15 +100,15 @@ The result screen reports what may affect the clone instead of leaving you to gu
 
 ## Download
 
-Get the latest build from the [Releases page](https://github.com/dawala-siob/obiclone/releases), or download the current APK directly from the `terbaru` release.
+Get the latest build from the [Releases page](https://github.com/dawala-siob/obicclone/releases), or download the current APK directly from the `terbaru` release.
 
 | Option | Details |
 |---|---|
-| Latest release | [Download the latest APK](https://github.com/dawala-siob/obiclone/releases/download/terbaru/OpenClone.apk) |
-| Older versions | [All releases](https://github.com/dawala-siob/obiclone/releases) |
+| Latest release | [Download the latest APK](https://github.com/dawala-siob/obicclone/releases/download/terbaru/ObiClone.apk) |
+| Older versions | [All releases](https://github.com/dawala-siob/obicclone/releases) |
 | Build from source | Follow [Build from source](#build-from-source) |
 
-The `terbaru` release ships `OpenClone.apk` plus `version.json` for in-app updates; versioned releases ship `ObiClone-<version>-release.apk`, signed with a stable release key, so a newer version installs over an older one without uninstalling. Each release note lists the file size and SHA-256. Binaries are no longer committed to the repository.
+The `terbaru` release ships `ObiClone.apk` plus `version.json` for in-app updates; versioned releases ship `ObiClone-<version>-release.apk`, signed with a stable release key, so a newer version installs over an older one without uninstalling. Each release note lists the file size and SHA-256. Binaries are no longer committed to the repository.
 
 ### Requirements on the phone
 

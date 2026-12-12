@@ -104,15 +104,15 @@ class CloneEngine(private val context: Context) {
             applyCloneLabel(loaded, config.newLabel)
 
             val markerArgb = config.markerColor.argb
-            if (config.iconBytes != null || markerArgb != null) {
+            if (config.iconBytes != null || markerArgb != null || config.badgeText.isNotBlank()) {
                 onProgress("Mengganti ikon...")
                 ensureActive()
                 val baseIcon = config.iconBytes
                     ?: originalIconPngBytes(config.originalPackage)
                 if (baseIcon != null) {
                     val normalizedIcon = normalizePngBytes(baseIcon)
-                    val finalIcon = if (markerArgb != null) {
-                        drawMarkerOnIcon(normalizedIcon, markerArgb)
+                    val finalIcon = if (markerArgb != null || config.badgeText.isNotBlank()) {
+                        drawMarkerOnIcon(normalizedIcon, markerArgb, config.badgeText)
                     } else {
                         normalizedIcon
                     }
@@ -321,10 +321,15 @@ class CloneEngine(private val context: Context) {
     }.getOrNull()
 
     /**
-     * Gambar cincin warna mengelilingi ikon plus titik penanda di kanan bawah
-     * dengan tepi putih, supaya clone antar-unit langsung bisa dibedakan.
+     * Gambar cincin warna mengelilingi ikon plus badge di kanan bawah dengan
+     * tepi putih. Badge berisi huruf awal/nomor unit bila ada, selain itu
+     * titik warna saja, supaya clone antar-unit langsung bisa dibedakan.
      */
-    private fun drawMarkerOnIcon(pngBytes: ByteArray, markerArgb: Int): ByteArray {
+    private fun drawMarkerOnIcon(
+        pngBytes: ByteArray,
+        markerArgb: Int?,
+        badgeText: String = "",
+    ): ByteArray {
         return try {
             val decoded = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.size)
                 ?: return pngBytes
@@ -332,18 +337,22 @@ class CloneEngine(private val context: Context) {
             if (bitmap !== decoded) decoded.recycle()
             val canvas = Canvas(bitmap)
             val size = minOf(bitmap.width, bitmap.height).toFloat()
-            val ringWidth = size * 0.055f
-            val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = ringWidth
-                color = markerArgb
+            val badge = badgeText.trim().take(2).uppercase()
+            val fillArgb = markerArgb ?: 0xFF0F766E.toInt()
+            if (markerArgb != null) {
+                val ringWidth = size * 0.055f
+                val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = ringWidth
+                    color = markerArgb
+                }
+                val inset = ringWidth / 2f + size * 0.01f
+                canvas.drawRoundRect(
+                    inset, inset, bitmap.width - inset, bitmap.height - inset,
+                    size * 0.18f, size * 0.18f, ringPaint,
+                )
             }
-            val inset = ringWidth / 2f + size * 0.01f
-            canvas.drawRoundRect(
-                inset, inset, bitmap.width - inset, bitmap.height - inset,
-                size * 0.18f, size * 0.18f, ringPaint,
-            )
-            val dotRadius = size * 0.13f
+            val dotRadius = size * if (badge.isEmpty()) 0.13f else 0.17f
             val dotCx = bitmap.width - dotRadius - size * 0.03f
             val dotCy = bitmap.height - dotRadius - size * 0.03f
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -353,9 +362,22 @@ class CloneEngine(private val context: Context) {
             canvas.drawCircle(dotCx, dotCy, dotRadius, borderPaint)
             val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
-                color = markerArgb
+                color = fillArgb
             }
-            canvas.drawCircle(dotCx, dotCy, dotRadius * 0.78f, dotPaint)
+            canvas.drawCircle(dotCx, dotCy, dotRadius * 0.82f, dotPaint)
+            if (badge.isNotEmpty()) {
+                val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFFFFFFFF.toInt()
+                    textAlign = Paint.Align.CENTER
+                    typeface = android.graphics.Typeface.create(
+                        android.graphics.Typeface.DEFAULT,
+                        android.graphics.Typeface.BOLD,
+                    )
+                    textSize = dotRadius * if (badge.length > 1) 0.95f else 1.15f
+                }
+                val baseline = dotCy - (textPaint.descent() + textPaint.ascent()) / 2f
+                canvas.drawText(badge, dotCx, baseline, textPaint)
+            }
             val out = ByteArrayOutputStream()
             val ok = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             bitmap.recycle()

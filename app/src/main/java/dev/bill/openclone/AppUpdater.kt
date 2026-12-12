@@ -75,7 +75,7 @@ fun sha256Hex(file: File): String {
 }
 
 /**
- * Pembaruan otomatis dari GitHub (fork dawala-siob/obiclone).
+ * Pembaruan otomatis dari GitHub (fork dawala-siob/obicclone).
  *
  * Aplikasi memeriksa version.json pada release `terbaru`, mengunduh APK
  * sendiri, memverifikasi SHA-256, lalu menyerahkannya ke [ApkInstaller]
@@ -86,7 +86,7 @@ fun sha256Hex(file: File): String {
 object AppUpdater {
 
     const val VERSION_URL =
-        "https://github.com/dawala-siob/obiclone/releases/download/terbaru/version.json"
+        "https://github.com/dawala-siob/obicclone/releases/download/terbaru/version.json"
 
     private const val PREFS_NAME = "openclone_updater"
     private const val KEY_LAST_AUTO_CHECK = "last_auto_check_ms"

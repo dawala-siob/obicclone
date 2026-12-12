@@ -7,12 +7,17 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
@@ -47,9 +52,25 @@ class CloneConfigActivity : AppCompatActivity() {
     private var updatingInputs = false
     private val quickCountChips = LinkedHashMap<Int, TextView>()
 
+    private data class UnitEdit(
+        var label: String? = null,
+        var markerColor: CloneMarkerColor? = null,
+        var iconPath: String? = null,
+    )
+
+    private val unitEdits = LinkedHashMap<String, UnitEdit>()
+    private var pendingIconUnit: String? = null
+
     private val pickIcon =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             if (uri != null) importIcon(uri)
+        }
+
+    private val pickUnitIcon =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val unit = pendingIconUnit
+            pendingIconUnit = null
+            if (uri != null && unit != null) importUnitIcon(unit, uri)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +84,7 @@ class CloneConfigActivity : AppCompatActivity() {
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED_EXPANDED) ?: false
         stripAdId = savedInstanceState?.getBoolean(STATE_STRIP_AD_ID) ?: false
         markerColor = cloneMarkerFromName(savedInstanceState?.getString(STATE_MARKER_COLOR))
+        restoreUnitEdits(savedInstanceState?.getString(STATE_UNIT_EDITS))
 
         setupQuickCountChips()
         setupMarkerChips()
@@ -86,6 +108,12 @@ class CloneConfigActivity : AppCompatActivity() {
             }
         }
 
+        binding.unitNamesInput.doAfterTextChanged {
+            if (!updatingInputs) refreshBatchStateAndPreviews(rebuildIcons = true)
+        }
+        binding.templateInput.doAfterTextChanged {
+            if (!updatingInputs) refreshBatchStateAndPreviews(rebuildIcons = false)
+        }
         binding.nameInput.doAfterTextChanged {
             if (!updatingInputs) refreshBatchStateAndPreviews(rebuildIcons = false)
         }
@@ -100,6 +128,14 @@ class CloneConfigActivity : AppCompatActivity() {
         binding.stripAdIdSwitch.setOnCheckedChangeListener { _, checked -> stripAdId = checked }
         binding.createButton.setOnClickListener { startClone() }
 
+        updatingInputs = true
+        savedInstanceState?.getString(STATE_UNIT_NAMES)?.let {
+            binding.unitNamesInput.setText(it)
+        }
+        savedInstanceState?.getString(STATE_TEMPLATE)?.let {
+            binding.templateInput.setText(it)
+        }
+        updatingInputs = false
         renderAdvancedState()
         renderQuickCountChipStyles()
         iconPath?.let { customGalleryBitmap = decodeSampled(it, ICON_PX) }
@@ -114,6 +150,9 @@ class CloneConfigActivity : AppCompatActivity() {
         outState.putBoolean(STATE_ADVANCED_EXPANDED, advancedExpanded)
         outState.putBoolean(STATE_STRIP_AD_ID, stripAdId)
         outState.putString(STATE_MARKER_COLOR, markerColor.name)
+        outState.putString(STATE_UNIT_NAMES, binding.unitNamesInput.text?.toString())
+        outState.putString(STATE_TEMPLATE, binding.templateInput.text?.toString())
+        outState.putString(STATE_UNIT_EDITS, encodeUnitEdits())
     }
 
     private fun setupQuickCountChips() {
@@ -264,8 +303,315 @@ class CloneConfigActivity : AppCompatActivity() {
         )
     }
 
+
+    private fun unitNames(): List<String> =
+        parseUnitNames(binding.unitNamesInput.text?.toString().orEmpty())
+
+    private fun isUnitMode(): Boolean = unitNames().isNotEmpty()
+
+    private fun currentUnitSpecs(): List<BatchCloneSpec> {
+        val app = sourceApp ?: return emptyList()
+        val base = buildUnitCloneSpecs(
+            originalPackage = app.packageName,
+            originalLabel = app.label,
+            nameTemplate = binding.templateInput.text?.toString().orEmpty(),
+            unitNames = unitNames(),
+            existingPackages = installedPackages,
+            selectedMarker = markerColor,
+        )
+        return base.map { spec ->
+            val edit = unitEdits[spec.unitName]
+            spec.copy(
+                newLabel = edit?.label?.takeIf { it.isNotBlank() } ?: spec.newLabel,
+                markerColor = edit?.markerColor ?: spec.markerColor,
+            )
+        }
+    }
+
+    private fun encodeUnitEdits(): String {
+        val array = org.json.JSONArray()
+        unitEdits.forEach { (unit, edit) ->
+            array.put(
+                org.json.JSONObject()
+                    .put("unit", unit)
+                    .put("label", edit.label ?: "")
+                    .put("marker", edit.markerColor?.name ?: "")
+                    .put("iconPath", edit.iconPath ?: ""),
+            )
+        }
+        return array.toString()
+    }
+
+    private fun restoreUnitEdits(json: String?) {
+        if (json.isNullOrBlank()) return
+        try {
+            val array = org.json.JSONArray(json)
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val unit = obj.optString("unit")
+                if (unit.isBlank()) continue
+                unitEdits[unit] = UnitEdit(
+                    label = obj.optString("label").takeIf { it.isNotBlank() },
+                    markerColor = obj.optString("marker")
+                        .takeIf { it.isNotBlank() }
+                        ?.let { cloneMarkerFromName(it) },
+                    iconPath = obj.optString("iconPath").takeIf { it.isNotBlank() },
+                )
+            }
+        } catch (_: Exception) {
+            // State lama rusak: abaikan, pengguna bisa edit ulang.
+        }
+    }
+
+    private fun baseIconBitmap(customPath: String?): Bitmap? {
+        val app = sourceApp ?: return null
+        val custom = customPath?.let { decodeSampled(it, ICON_PX) }
+            ?: customGalleryBitmap
+        if (custom != null) return custom
+        val drawable = AppIcons.load(this, app.packageName, dp(48)) ?: return null
+        val size = dp(96).coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(Canvas(bmp))
+        return bmp
+    }
+
+    private fun drawPreviewIcon(
+        base: Bitmap,
+        marker: CloneMarkerColor,
+        badge: String,
+    ): Bitmap {
+        val preview = base.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(preview)
+        val size = minOf(preview.width, preview.height).toFloat()
+        val argb = marker.argb
+        if (argb != null) {
+            val ringWidth = size * 0.055f
+            val inset = ringWidth / 2f + size * 0.01f
+            canvas.drawRoundRect(
+                inset, inset, preview.width - inset, preview.height - inset,
+                size * 0.18f, size * 0.18f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = ringWidth
+                    color = argb
+                },
+            )
+        }
+        val text = badge.trim().take(2).uppercase()
+        if (argb == null && text.isEmpty()) return preview
+        val radius = size * if (text.isEmpty()) 0.13f else 0.17f
+        val cx = preview.width - radius - size * 0.03f
+        val cy = preview.height - radius - size * 0.03f
+        canvas.drawCircle(
+            cx, cy, radius,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() },
+        )
+        canvas.drawCircle(
+            cx, cy, radius * 0.82f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb ?: 0xFF0F766E.toInt() },
+        )
+        if (text.isNotEmpty()) {
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFFFFFFF.toInt()
+                textAlign = Paint.Align.CENTER
+                typeface = android.graphics.Typeface.create(
+                    android.graphics.Typeface.DEFAULT,
+                    android.graphics.Typeface.BOLD,
+                )
+                textSize = radius * if (text.length > 1) 0.95f else 1.15f
+            }
+            val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
+            canvas.drawText(text, cx, baseline, textPaint)
+        }
+        return preview
+    }
+
+    private fun renderUnitPreview(specs: List<BatchCloneSpec>) {
+        val container = binding.unitPreviewContainer
+        container.removeAllViews()
+        specs.forEachIndexed { index, spec ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { if (index > 0) topMargin = dp(8) }
+            }
+            val iconView = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+                setBackgroundResource(R.drawable.bg_icon_squircle)
+                val pad = dp(6)
+                setPadding(pad, pad, pad, pad)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = spec.newLabel
+            }
+            val edit = unitEdits[spec.unitName]
+            baseIconBitmap(edit?.iconPath)?.let { base ->
+                iconView.setImageBitmap(
+                    drawPreviewIcon(base, spec.markerColor, spec.badgeText),
+                )
+            }
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+                ).apply {
+                    marginStart = dp(10)
+                    marginEnd = dp(8)
+                }
+            }
+            textCol.addView(TextView(this).apply {
+                setTextAppearance(R.style.Text_OpenClone_ItemTitle)
+                text = spec.newLabel
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            textCol.addView(TextView(this).apply {
+                setTextAppearance(R.style.Text_OpenClone_Caption)
+                text = spec.newPackage
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+            })
+            val editButton = TextView(this).apply {
+                setTextAppearance(R.style.Text_OpenClone_Caption)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), 0, dp(14), 0)
+                setBackgroundResource(R.drawable.bg_pill_clone_touch)
+                setTextColor(ContextCompat.getColor(this@CloneConfigActivity, R.color.text_on_white))
+                text = getString(R.string.unit_edit)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44),
+                )
+                setOnClickListener { showUnitEditDialog(spec) }
+            }
+            row.addView(iconView)
+            row.addView(textCol)
+            row.addView(editButton)
+            container.addView(row)
+        }
+    }
+
+    private fun showUnitEditDialog(spec: BatchCloneSpec) {
+        val edit = unitEdits.getOrPut(spec.unitName) { UnitEdit() }
+        var chosenMarker = edit.markerColor ?: spec.markerColor
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(12), dp(24), dp(4))
+        }
+        val nameInput = EditText(this).apply {
+            setText(edit.label ?: spec.newLabel)
+            hint = getString(R.string.label_app_name)
+            setSingleLine(true)
+        }
+        container.addView(nameInput)
+        val chipsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val chips = LinkedHashMap<CloneMarkerColor, TextView>()
+        for (marker in CloneMarkerColor.values()) {
+            val chip = createPillChip(
+                if (marker.argb == null) marker.label else "\u25CF ${marker.label}",
+            )
+            chip.setOnClickListener {
+                chosenMarker = marker
+                chips.forEach { (m, c) ->
+                    styleChip(c, active = m == chosenMarker)
+                    m.argb?.let { argb -> if (m != chosenMarker) c.setTextColor(argb) }
+                }
+            }
+            chipsRow.addView(chip)
+            chips[marker] = chip
+        }
+        chips.forEach { (m, c) ->
+            styleChip(c, active = m == chosenMarker)
+            m.argb?.let { argb -> if (m != chosenMarker) c.setTextColor(argb) }
+        }
+        container.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(12) }
+            addView(chipsRow)
+        })
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.unit_edit_title, spec.unitName))
+            .setMessage(getString(R.string.unit_edit_message, spec.newPackage))
+            .setView(container)
+            .setPositiveButton(R.string.unit_edit_save) { _, _ ->
+                edit.label = nameInput.text?.toString()?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                edit.markerColor = chosenMarker
+                refreshBatchStateAndPreviews(rebuildIcons = true)
+            }
+            .setNeutralButton(R.string.unit_edit_icon) { _, _ ->
+                edit.label = nameInput.text?.toString()?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                edit.markerColor = chosenMarker
+                pendingIconUnit = spec.unitName
+                pickUnitIcon.launch(ICON_MIME)
+            }
+            .setNegativeButton(R.string.unit_edit_cancel, null)
+            .show()
+    }
+
+    private fun importUnitIcon(unit: String, uri: Uri) {
+        lifecycleScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }
+                if (bytes == null || bytes.isEmpty()) {
+                    toast(getString(R.string.error_icon_empty))
+                    return@launch
+                }
+                val path = withContext(Dispatchers.IO) {
+                    File(cacheDir, "unit_icon_${System.currentTimeMillis()}.img")
+                        .apply { writeBytes(bytes) }
+                        .absolutePath
+                }
+                if (isFinishing || isDestroyed) return@launch
+                val edit = unitEdits.getOrPut(unit) { UnitEdit() }
+                edit.iconPath?.let { old -> if (old != path) File(old).delete() }
+                edit.iconPath = path
+                refreshBatchStateAndPreviews(rebuildIcons = true)
+            } catch (e: Exception) {
+                toast(getString(R.string.error_icon_read, e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+
     private fun refreshBatchStateAndPreviews(rebuildIcons: Boolean) {
         if (sourceApp == null) return
+        if (isUnitMode()) {
+            val specs = currentUnitSpecs()
+            updatingInputs = true
+            binding.templateFieldLabel.visibility = View.VISIBLE
+            binding.templateInput.visibility = View.VISIBLE
+            binding.unitPreviewContainer.visibility = View.VISIBLE
+            binding.nameInput.isEnabled = false
+            binding.nameInput.alpha = 0.5f
+            binding.packageInput.isEnabled = false
+            binding.packageInput.alpha = 0.5f
+            binding.resetPackageButton.visibility = View.GONE
+            binding.batchSummaryText.visibility = View.VISIBLE
+            binding.batchSummaryText.text = getString(
+                R.string.unit_batch_summary,
+                specs.size,
+                specs.firstOrNull()?.newLabel.orEmpty(),
+                specs.lastOrNull()?.newLabel.orEmpty(),
+            )
+            binding.createButton.text = getString(R.string.create_clone_unit_batch, specs.size)
+            updatingInputs = false
+            renderUnitPreview(specs)
+            if (rebuildIcons) refreshIconPreview()
+            return
+        }
+        binding.templateFieldLabel.visibility = View.GONE
+        binding.templateInput.visibility = View.GONE
+        binding.unitPreviewContainer.visibility = View.GONE
+        binding.nameInput.isEnabled = true
+        binding.nameInput.alpha = 1f
         val specs = currentBatchSpecs()
         if (specs.isEmpty()) return
 
@@ -374,6 +720,14 @@ class CloneConfigActivity : AppCompatActivity() {
 
     private fun setAdvancedExpanded(expanded: Boolean) {
         advancedExpanded = expanded
+        updatingInputs = true
+        savedInstanceState?.getString(STATE_UNIT_NAMES)?.let {
+            binding.unitNamesInput.setText(it)
+        }
+        savedInstanceState?.getString(STATE_TEMPLATE)?.let {
+            binding.templateInput.setText(it)
+        }
+        updatingInputs = false
         renderAdvancedState()
     }
 
@@ -392,7 +746,8 @@ class CloneConfigActivity : AppCompatActivity() {
             return
         }
         val app = sourceApp ?: return
-        val specs = currentBatchSpecs()
+        val unitMode = isUnitMode()
+        val specs = if (unitMode) currentUnitSpecs() else currentBatchSpecs()
         if (specs.isEmpty()) return
 
         val first = specs.first()
@@ -411,6 +766,26 @@ class CloneConfigActivity : AppCompatActivity() {
                     ArrayList(specs.map { it.newLabel }),
                 )
                 .putExtra(CloneProgressActivity.EXTRA_ICON_PATH, iconPath)
+                .putStringArrayListExtra(
+                    CloneProgressActivity.EXTRA_BATCH_MARKERS,
+                    ArrayList(specs.map { it.markerColor.name }),
+                )
+                .putStringArrayListExtra(
+                    CloneProgressActivity.EXTRA_BATCH_BADGES,
+                    ArrayList(specs.map { it.badgeText }),
+                )
+                .putStringArrayListExtra(
+                    CloneProgressActivity.EXTRA_BATCH_ICON_PATHS,
+                    ArrayList(
+                        specs.map { spec ->
+                            if (unitMode) {
+                                unitEdits[spec.unitName]?.iconPath.orEmpty()
+                            } else {
+                                ""
+                            }
+                        },
+                    ),
+                )
                 .putExtra(CloneProgressActivity.EXTRA_STRIP_AD_ID, stripAdId)
                 .putExtra(CloneProgressActivity.EXTRA_MARKER_COLOR, markerColor.name),
         )
@@ -419,6 +794,19 @@ class CloneConfigActivity : AppCompatActivity() {
     /** Returns the first user-facing problem, or null when the form is valid. */
     private fun validate(): String? {
         val app = sourceApp ?: return getString(R.string.error_app_not_found)
+        if (isUnitMode()) {
+            val specs = currentUnitSpecs()
+            if (specs.isEmpty() || specs.size > MAX_BATCH_CLONES) {
+                return getString(R.string.error_unit_count_invalid, MAX_BATCH_CLONES)
+            }
+            if (specs.any { it.newLabel.isBlank() }) {
+                return getString(R.string.error_label_empty)
+            }
+            if (specs.any { !isValidPackageName(it.newPackage) }) {
+                return getString(R.string.error_package_invalid)
+            }
+            return null
+        }
         val rawCount = binding.countInput.text?.toString()?.trim()?.toIntOrNull()
         if (rawCount == null || rawCount !in 1..MAX_BATCH_CLONES) {
             return getString(R.string.error_count_invalid, MAX_BATCH_CLONES)
@@ -514,6 +902,9 @@ class CloneConfigActivity : AppCompatActivity() {
         private const val STATE_ADVANCED_EXPANDED = "state_advanced_expanded"
         private const val STATE_STRIP_AD_ID = "state_strip_ad_id"
         private const val STATE_MARKER_COLOR = "state_marker_color"
+        private const val STATE_UNIT_NAMES = "state_unit_names"
+        private const val STATE_TEMPLATE = "state_template"
+        private const val STATE_UNIT_EDITS = "state_unit_edits"
         private const val ICON_MIME = "image/*"
 
         /** Target size for decoding a gallery image used as the clone icon. */

@@ -47,6 +47,14 @@ class CloneStore(private val context: Context) {
                     newLabel = obj.optString("newLabel"),
                     fileName = obj.optString("fileName"),
                     createdAt = obj.optLong("createdAt"),
+                    markerColor = cloneMarkerFromName(obj.optString("markerColor")),
+                    badgeText = obj.optString("badgeText"),
+                    customIconFileName = obj.optString("customIconFileName")
+                        .takeIf { it.isNotBlank() },
+                    masterVersionCode = obj.optLong("masterVersionCode"),
+                    masterVersionName = obj.optString("masterVersionName")
+                        .takeIf { it.isNotBlank() },
+                    stripAdId = obj.optBoolean("stripAdId"),
                 )
             }.sortedByDescending { it.createdAt }
         } catch (_: Exception) {
@@ -78,6 +86,12 @@ class CloneStore(private val context: Context) {
         put("newLabel", newLabel)
         put("fileName", fileName)
         put("createdAt", createdAt)
+        put("markerColor", markerColor.name)
+        put("badgeText", badgeText)
+        customIconFileName?.let { put("customIconFileName", it) }
+        put("masterVersionCode", masterVersionCode)
+        masterVersionName?.let { put("masterVersionName", it) }
+        put("stripAdId", stripAdId)
     }
 
     private companion object {

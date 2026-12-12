@@ -104,6 +104,14 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
+        <Button
+            android:id="@+id/updateAllButton"
+            style="@style/Widget.OpenClone.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/history_update_all"
+            android:visibility="gone" />
     </LinearLayout>
 
     <FrameLayout

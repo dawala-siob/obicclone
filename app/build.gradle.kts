@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersionCode = 11
-val appVersionName = "0.6.0"
+val appVersionCode = 12
+val appVersionName = "0.7.0"
 
 base {
     archivesName.set("ObiClone-$appVersionName")
