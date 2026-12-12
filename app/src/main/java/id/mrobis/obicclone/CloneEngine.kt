@@ -122,7 +122,7 @@ class CloneEngine(private val context: Context) {
                 )
                 val finalIcon = CloneIconRenderer.encodePng(finalBitmap)
                     ?: throw IllegalStateException("Ikon clone gagal dibuat dari gambar pilihan.")
-                val replaced = replaceIcon(loaded, finalIcon)
+                val replaced = replaceIcon(loaded, finalBitmap)
                 if (replaced == 0) {
                     throw IllegalStateException(
                         "Ikon clone tidak bisa diterapkan: resource ikon aplikasi " +
@@ -1475,129 +1475,272 @@ class CloneEngine(private val context: Context) {
             }
         }
 
+        private data class IconEntryInfo(
+            val entry: com.reandroid.arsc.value.Entry,
+            val density: Int,
+            val kind: IconResourceKind?,
+            val path: String?,
+            val referenceTarget: Int,
+        )
+
         /**
-         * Ganti semua resource ikon yang dirujuk `<application>` dan komponen
-         * launcher (termasuk roundIcon) dengan PNG [iconBytes].
+         * Ganti ikon `<application>`/launcher dengan [finalBitmap] secara
+         * benar menurut densitas resource Android.
          *
-         * Mengembalikan jumlah path/entri yang benar-benar terganti; 0 berarti
-         * ikon tidak diterapkan dan pemanggil harus melaporkannya sebagai
-         * kegagalan, bukan sukses diam-diam. Alias `@drawable/lain` diikuti,
-         * entri XML adaptive/vector diarahkan ke PNG baru (termasuk bila
-         * beberapa konfigurasi berbagi satu berkas XML), dan path resource
-         * tanpa ekstensi diendus isinya.
+         * Akar bug ikon pixelated: PNG 512px dimasukkan juga ke entri
+         * konfigurasi anydpi (adaptive icon XML). Sistem mendekode bitmap
+         * anydpi dengan faktor skala target/65534, bitmap menyusut jadi
+         * beberapa piksel, lalu installer/launcher memperbesarnya kembali
+         * menjadi kotak blur. Karena itu entri anydpi tidak pernah diisi
+         * PNG: entri itu di-null-kan bila resource yang sama punya entri
+         * densitas aman sebagai fallback, atau atribut manifest diarahkan
+         * ke resource drawable baru berdensitas benar bila hanya anydpi
+         * yang ada. Entri raster/XML berdensitas aman diisi PNG berukuran
+         * sesuai densitasnya (512px pada xxxhdpi, lebih kecil di bawahnya)
+         * supaya ukuran fisik dan ketajaman ikon benar di semua perangkat.
+         *
+         * Mengembalikan jumlah entri yang benar-benar ditangani; 0 berarti
+         * ikon tidak diterapkan dan pemanggil harus melaporkannya gagal.
          */
-        internal fun replaceIcon(module: ApkModule, iconBytes: ByteArray): Int {
+        internal fun replaceIcon(module: ApkModule, finalBitmap: Bitmap): Int {
             val manifest = runCatching { module.androidManifest }.getOrNull() ?: return 0
             if (!module.hasTableBlock()) return 0
             val table = runCatching { module.getTableBlock(false) }.getOrNull() ?: return 0
 
+            val elements = ArrayList<ResXmlElement>()
+            runCatching { manifest.applicationElement }.getOrNull()?.let(elements::add)
+            elements += findLauncherComponents(module, manifest)
+
+            // Atribut ikon manifest beserta resource id yang dirujuknya.
+            val iconAttrs = ArrayList<Pair<ResXmlAttribute, Int>>()
             val iconIds = LinkedHashSet<Int>()
             runCatching { manifest.iconResourceId }.getOrDefault(0)
                 .takeIf { it != 0 }?.let(iconIds::add)
             runCatching { manifest.roundIconResourceId }.getOrDefault(0)
                 .takeIf { it != 0 }?.let(iconIds::add)
-            val elements = ArrayList<ResXmlElement>()
-            runCatching { manifest.applicationElement }.getOrNull()?.let(elements::add)
-            elements += findLauncherComponents(module, manifest)
             for (element in elements) {
                 for ((id, name) in listOf(ID_ICON to ATTR_ICON, ID_ROUND_ICON to ATTR_ROUND_ICON)) {
                     val attr = findAttr(element, id, name) ?: continue
                     if (runCatching { attr.valueType }.getOrNull() == ValueType.REFERENCE) {
                         val resId = runCatching { attr.data }.getOrDefault(0)
-                        if (resId != 0) iconIds += resId
+                        if (resId != 0) {
+                            iconIds += resId
+                            iconAttrs += attr to resId
+                        }
                     }
                 }
             }
             if (iconIds.isEmpty()) return 0
 
-            var replaced = 0
-            var modifiedTable = false
-            val visited = HashSet<Int>()
-            val queue = ArrayDeque(iconIds)
-            while (queue.isNotEmpty()) {
-                val iconId = queue.removeFirst()
-                if (!visited.add(iconId)) continue
+            fun entryInfos(iconId: Int): List<IconEntryInfo> {
                 val resEntry = runCatching { table.getLocalResource(iconId) }.getOrNull()
-                    ?: continue
-                val rasterPaths = LinkedHashSet<String>()
-                val xmlEntries = ArrayList<Pair<com.reandroid.arsc.value.Entry, String>>()
+                    ?: return emptyList()
+                val infos = ArrayList<IconEntryInfo>()
                 for (entry in resEntry) {
+                    if (runCatching { entry.isNull }.getOrDefault(true)) continue
+                    val density = runCatching {
+                        entry.resConfig?.densityValue ?: 0
+                    }.getOrDefault(0)
                     val rv = runCatching { entry.resValue }.getOrNull() ?: continue
                     when (runCatching { rv.valueType }.getOrNull()) {
                         ValueType.REFERENCE -> {
                             val target = runCatching { rv.data }.getOrDefault(0)
-                            if (target != 0 && target !in visited) queue += target
+                            if (target != 0) {
+                                infos += IconEntryInfo(entry, density, null, null, target)
+                            }
                         }
                         ValueType.STRING -> {
                             val path = runCatching { rv.valueAsString }.getOrNull()
                                 ?: continue
-                            when (classifyIconResourcePath(path)) {
-                                IconResourceKind.RASTER -> rasterPaths += path
-                                IconResourceKind.XML -> xmlEntries += entry to path
+                            val kind = when (classifyIconResourcePath(path)) {
+                                IconResourceKind.RASTER -> IconResourceKind.RASTER
+                                IconResourceKind.XML -> IconResourceKind.XML
                                 IconResourceKind.OTHER -> {
                                     val head = runCatching {
                                         module.getInputSource(path)?.openStream()
-                                            ?.use { stream -> ByteArray(16).also { stream.read(it) } }
-                                    }.getOrNull()
-                                    if (head != null && looksLikeRasterImage(head)) {
-                                        rasterPaths += path
-                                    } else if (head != null) {
-                                        xmlEntries += entry to path
+                                            ?.use { stream ->
+                                                ByteArray(16).also { stream.read(it) }
+                                            }
+                                    }.getOrNull() ?: continue
+                                    if (looksLikeRasterImage(head)) {
+                                        IconResourceKind.RASTER
+                                    } else {
+                                        IconResourceKind.XML
                                     }
                                 }
                             }
+                            infos += IconEntryInfo(entry, density, kind, path, 0)
                         }
                         else -> Unit
                     }
                 }
-                val replacedRasterPaths = ArrayList<String>()
-                for (path in rasterPaths) {
-                    val original = module.getInputSource(path) ?: continue
-                    val replacement = ByteInputSource(iconBytes, path)
-                    replacement.copyAttributes(original)
-                    // copyAttributes also copies the alias, which is the zip entry
-                    // name actually written. Without resetting it the bytes land on
-                    // whatever path the source entry carried.
-                    replacement.setAlias(path)
-                    replacement.method = original.method
-                    replacement.isUncompressed = original.isUncompressed
-                    module.removeInputSource(path)
-                    module.add(replacement)
-                    replacedRasterPaths += path
-                    replaced++
+                return infos
+            }
+
+            // Kumpulkan semua resource ikon termasuk target alias reference.
+            val infosById = LinkedHashMap<Int, List<IconEntryInfo>>()
+            val queue = ArrayDeque(iconIds)
+            while (queue.isNotEmpty()) {
+                val iconId = queue.removeFirst()
+                if (iconId in infosById) continue
+                val infos = entryInfos(iconId)
+                infosById[iconId] = infos
+                for (info in infos) {
+                    if (info.referenceTarget != 0 && info.referenceTarget !in infosById) {
+                        queue += info.referenceTarget
+                    }
                 }
-                if (xmlEntries.isNotEmpty()) {
-                    // Satu PNG baru per berkas XML lama; semua konfigurasi yang
-                    // menunjuk berkas yang sama diarahkan ke PNG yang sama.
-                    // Berkas XML lama dibiarkan di APK (tidak dirujuk lagi oleh
-                    // entri ikon ini) supaya resource lain yang mungkin
-                    // memakainya tidak ikut rusak.
-                    val pngPathByXmlPath = HashMap<String, String>()
-                    xmlEntries.forEachIndexed { idx, (entry, oldPath) ->
-                        val pngPath = replacedRasterPaths.firstOrNull()
-                            ?: pngPathByXmlPath.getOrPut(oldPath) {
-                                val base = oldPath
-                                    .removeSuffix(".xml").removeSuffix(".XML")
-                                "${base}_obicclone$idx.png"
+            }
+
+            fun hasSafeEntry(iconId: Int, seen: MutableSet<Int>): Boolean {
+                if (!seen.add(iconId)) return false
+                return infosById[iconId].orEmpty().any { info ->
+                    when {
+                        info.referenceTarget != 0 ->
+                            iconPngSizeForDensity(info.density) != null &&
+                                hasSafeEntry(info.referenceTarget, seen)
+                        else -> iconPngSizeForDensity(info.density) != null
+                    }
+                }
+            }
+
+            var replaced = 0
+            var modifiedTable = false
+            val pngCache = HashMap<Int, ByteArray>()
+            fun pngForSize(sizePx: Int): ByteArray? = pngCache.getOrPut(sizePx) {
+                CloneIconRenderer.encodePng(finalBitmap, sizePx) ?: ByteArray(0)
+            }.takeIf { it.isNotEmpty() }
+
+            // Path raster bisa dipakai beberapa entri beda densitas; satu
+            // berkas hanya bisa memuat satu ukuran, pakai yang terbesar.
+            val rasterPathSizes = HashMap<String, Int>()
+            for ((_, infos) in infosById) {
+                for (info in infos) {
+                    if (info.kind == IconResourceKind.RASTER && info.path != null) {
+                        val sizePx = iconPngSizeForDensity(info.density) ?: continue
+                        val current = rasterPathSizes[info.path] ?: 0
+                        if (sizePx > current) rasterPathSizes[info.path] = sizePx
+                    }
+                }
+            }
+            val replacedRasterPaths = HashSet<String>()
+            for ((path, sizePx) in rasterPathSizes) {
+                val original = module.getInputSource(path) ?: continue
+                val bytes = pngForSize(sizePx) ?: continue
+                val replacement = ByteInputSource(bytes, path)
+                replacement.copyAttributes(original)
+                replacement.setAlias(path)
+                replacement.method = original.method
+                replacement.isUncompressed = original.isUncompressed
+                module.removeInputSource(path)
+                module.add(replacement)
+                replacedRasterPaths += path
+            }
+
+            var fallbackIconId = 0
+            fun ensureFallbackIconId(packageBlock: com.reandroid.arsc.chunk.PackageBlock): Int {
+                if (fallbackIconId != 0) return fallbackIconId
+                val bytes = pngForSize(CloneIconRenderer.ICON_PX) ?: return 0
+                val defaultPath = "res/drawable/obicclone_clone_icon.png"
+                val xxxPath = "res/drawable-xxxhdpi/obicclone_clone_icon.png"
+                for (path in listOf(defaultPath, xxxPath)) {
+                    if (module.getInputSource(path) == null) {
+                        val source = ByteInputSource(bytes, path)
+                        source.setAlias(path)
+                        module.add(source)
+                    } else {
+                        module.removeInputSource(path)
+                        val source = ByteInputSource(bytes, path)
+                        source.setAlias(path)
+                        module.add(source)
+                    }
+                }
+                val defaultEntry = packageBlock.getOrCreate(
+                    "", "drawable", "obicclone_clone_icon",
+                )
+                defaultEntry.setValueAsString(defaultPath)
+                val xxxEntry = packageBlock.getOrCreate(
+                    "-xxxhdpi", "drawable", "obicclone_clone_icon",
+                )
+                xxxEntry.setValueAsString(xxxPath)
+                fallbackIconId = defaultEntry.resourceId
+                modifiedTable = true
+                return fallbackIconId
+            }
+
+            for ((iconId, infos) in infosById) {
+                val safeExists = hasSafeEntry(iconId, HashSet())
+                for (info in infos) {
+                    val sizePx = iconPngSizeForDensity(info.density)
+                    if (sizePx == null) {
+                        // Entri anydpi: jangan pernah diisi PNG.
+                        if (safeExists) {
+                            val nulled = runCatching {
+                                info.entry.isNull = true
+                                true
+                            }.getOrDefault(false)
+                            if (nulled) {
+                                modifiedTable = true
+                                replaced++
                             }
-                        val needsNewFile = replacedRasterPaths.isEmpty() &&
-                            module.getInputSource(pngPath) == null
-                        if (needsNewFile) {
-                            val original = module.getInputSource(oldPath)
-                                ?: return@forEachIndexed
-                            val replacement = ByteInputSource(iconBytes, pngPath)
-                            replacement.copyAttributes(original)
-                            replacement.setAlias(pngPath)
-                            module.add(replacement)
+                        } else if (iconId in iconIds) {
+                            // Hanya anydpi yang ada: arahkan atribut manifest
+                            // ke resource drawable baru berdensitas benar.
+                            val packageBlock = runCatching {
+                                info.entry.packageBlock
+                            }.getOrNull()
+                            val newId = packageBlock?.let { ensureFallbackIconId(it) } ?: 0
+                            if (newId != 0) {
+                                var rewired = false
+                                for ((attr, attrIconId) in iconAttrs) {
+                                    if (attrIconId == iconId) {
+                                        val ok = runCatching {
+                                            attr.setTypeAndData(ValueType.REFERENCE, newId)
+                                            true
+                                        }.getOrDefault(false)
+                                        if (ok) rewired = true
+                                    }
+                                }
+                                if (rewired) {
+                                    runCatching { info.entry.isNull = true }
+                                    modifiedTable = true
+                                    replaced++
+                                }
+                            }
                         }
-                        val updated = runCatching {
-                            entry.resValue?.valueAsString = pngPath
-                            true
-                        }.getOrDefault(false)
-                        if (updated) {
-                            modifiedTable = true
-                            replaced++
+                        continue
+                    }
+                    when (info.kind) {
+                        IconResourceKind.RASTER -> {
+                            if (info.path != null && info.path in replacedRasterPaths) {
+                                replaced++
+                            }
                         }
+                        IconResourceKind.XML -> {
+                            val oldPath = info.path ?: continue
+                            val base = oldPath
+                                .removeSuffix(".xml").removeSuffix(".XML")
+                            val pngPath = "${base}_obicclone_$sizePx.png"
+                            if (module.getInputSource(pngPath) == null) {
+                                val bytes = pngForSize(sizePx) ?: continue
+                                val original = module.getInputSource(oldPath)
+                                val replacement = ByteInputSource(bytes, pngPath)
+                                if (original != null) {
+                                    replacement.copyAttributes(original)
+                                }
+                                replacement.setAlias(pngPath)
+                                module.add(replacement)
+                            }
+                            val updated = runCatching {
+                                info.entry.resValue?.valueAsString = pngPath
+                                true
+                            }.getOrDefault(false)
+                            if (updated) {
+                                modifiedTable = true
+                                replaced++
+                            }
+                        }
+                        else -> Unit
                     }
                 }
             }

@@ -77,14 +77,40 @@ internal data class IconGeometry(
 internal fun iconGeometry(sizePx: Int): IconGeometry {
     val size = sizePx.coerceAtLeast(1).toFloat()
     return IconGeometry(
-        contentInset = size * 0.15f,
-        contentSize = size * 0.70f,
-        ringInset = size * 0.11f,
-        ringWidth = size * 0.045f,
-        badgeCenter = size * 0.76f,
-        badgeRadius = size * 0.12f,
+        // Konten ikon aplikasi memang full-bleed; mask launcher hanya
+        // memotong sudut. Mengecilkan konten ke 70% di atas latar sampling
+        // tepi membuat ikon terlihat kecil di tengah warna aneh.
+        contentInset = 0f,
+        contentSize = size,
+        ringInset = size * 0.075f,
+        ringWidth = size * 0.04f,
+        badgeCenter = size * 0.77f,
+        badgeRadius = size * 0.115f,
         maskCornerRadius = size * 0.225f,
     )
+}
+
+/** Densitas anydpi Android (ACONFIGURATION_DENSITY_ANY). */
+internal const val DENSITY_ANY = 0xfffe
+
+/** Densitas nodpi Android (ACONFIGURATION_DENSITY_NONE). */
+internal const val DENSITY_NONE = 0xffff
+
+/**
+ * Ukuran PNG ikon untuk satu konfigurasi densitas resource.
+ *
+ * Mengembalikan null untuk anydpi: konfigurasi itu hanya layak untuk
+ * vector/adaptive XML. PNG yang dimasukkan ke entri anydpi didekode sistem
+ * dengan faktor skala target/65534 sehingga bitmapnya menyusut jadi
+ * beberapa piksel, lalu installer/launcher memperbesarnya kembali —
+ * hasilnya kotak pixelated sangat blur seperti bukti Bos. Entri anydpi
+ * harus di-null-kan (fallback ke entri densitas aman) atau diganti
+ * resource baru berdensitas benar, tidak pernah diisi PNG.
+ */
+internal fun iconPngSizeForDensity(density: Int): Int? = when {
+    density == DENSITY_ANY -> null
+    density == DENSITY_NONE || density <= 0 -> CloneIconRenderer.ICON_PX
+    else -> (density * CloneIconRenderer.ICON_PX / 640).coerceIn(96, CloneIconRenderer.ICON_PX)
 }
 
 /**
@@ -135,37 +161,21 @@ internal object CloneIconRenderer {
     }
 
     /**
-     * Ikon final aman launcher: [base] digambar hanya di zona aman tengah
-     * (70% kanvas) di atas warna latar hasil sampling tepi gambar, lalu
-     * cincin/badge digambar di dalam area aman. Sebelumnya ikon full-bleed
-     * dimasukkan ke resource legacy/adaptive sehingga launcher memperbesar
-     * dan memotong tepinya: gambar terlihat ter-zoom, blur, ring/badge di
-     * pojok hanya jadi bercak terpotong mask squircle.
+     * Ikon final: [base] full-bleed seperti ikon aplikasi wajar, cincin dan
+     * badge di dalam area yang tidak terpotong mask squircle/circle.
      */
     fun renderFinal(base: Bitmap, marker: CloneMarkerColor, badgeText: String): Bitmap {
         val size = ICON_PX
         val square = normalizeSquare(base, size)
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        canvas.drawColor(sampleEdgeColor(square))
-        val g = iconGeometry(size)
-        val inset = g.contentInset.toInt()
-        val content = g.contentSize.toInt()
-        val clip = Path().apply {
-            addRoundRect(
-                RectF(inset.toFloat(), inset.toFloat(), (inset + content).toFloat(), (inset + content).toFloat()),
-                size * 0.16f, size * 0.16f, Path.Direction.CW,
-            )
-        }
-        canvas.save()
-        canvas.clipPath(clip)
+        canvas.drawColor(0xFFFFFFFF.toInt())
         canvas.drawBitmap(
             square,
             Rect(0, 0, square.width, square.height),
-            Rect(inset, inset, inset + content, inset + content),
+            Rect(0, 0, size, size),
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
         )
-        canvas.restore()
         if (square !== base) square.recycle()
         drawMarker(canvas, size, size, marker, badgeText)
         return out
@@ -188,27 +198,6 @@ internal object CloneIconRenderer {
         canvas.drawBitmap(finalIcon, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         finalIcon.recycle()
         return out
-    }
-
-    /** Warna rata-rata tepi gambar untuk latar di luar zona aman. */
-    private fun sampleEdgeColor(bitmap: Bitmap): Int {
-        var r = 0L; var g = 0L; var b = 0L; var n = 0L
-        val step = maxOf(1, bitmap.width / 32)
-        fun add(x: Int, y: Int) {
-            val c = bitmap.getPixel(x, y)
-            if (android.graphics.Color.alpha(c) < 128) return
-            r += android.graphics.Color.red(c)
-            g += android.graphics.Color.green(c)
-            b += android.graphics.Color.blue(c)
-            n++
-        }
-        var i = 0
-        while (i < bitmap.width) {
-            add(i, 0); add(i, bitmap.height - 1); add(0, i); add(bitmap.width - 1, i)
-            i += step
-        }
-        if (n == 0L) return 0xFFFFFFFF.toInt()
-        return android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
     }
 
     fun drawMarker(
@@ -260,9 +249,18 @@ internal object CloneIconRenderer {
         }
     }
 
-    fun encodePng(bitmap: Bitmap): ByteArray? {
+    fun encodePng(bitmap: Bitmap): ByteArray? = encodePng(bitmap, bitmap.width)
+
+    /** Encode PNG persegi [sizePx] untuk entri resource berdensitas tertentu. */
+    fun encodePng(bitmap: Bitmap, sizePx: Int): ByteArray? {
+        val scaled = if (bitmap.width == sizePx && bitmap.height == sizePx) {
+            bitmap
+        } else {
+            Bitmap.createScaledBitmap(bitmap, sizePx, sizePx, true)
+        }
         val out = ByteArrayOutputStream()
-        val ok = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        val ok = scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+        if (scaled !== bitmap) scaled.recycle()
         return if (ok && out.size() > 0) out.toByteArray() else null
     }
 
