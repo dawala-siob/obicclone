@@ -20,12 +20,12 @@
 
         <ImageButton
             android:id="@+id/backButton"
-            style="@style/Widget.OpenClone.IconButton"
+            style="@style/Widget.ObiClone.IconButton"
             android:contentDescription="@string/cd_back"
             android:src="@drawable/ic_back" />
 
         <TextView
-            style="@style/Text.OpenClone.PageTitle"
+            style="@style/Text.ObiClone.PageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
@@ -50,14 +50,14 @@
             android:paddingEnd="24dp"
             android:paddingBottom="24dp">
 
-            <dev.bill.openclone.RingProgressView
+            <id.mrobis.obicclone.RingProgressView
                 android:id="@+id/progressRing"
                 android:layout_width="160dp"
                 android:layout_height="160dp" />
 
             <TextView
                 android:id="@+id/progressHeadline"
-                style="@style/Text.OpenClone.StatusHeading"
+                style="@style/Text.ObiClone.StatusHeading"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
@@ -66,7 +66,7 @@
 
             <TextView
                 android:id="@+id/progressSubtitle"
-                style="@style/Text.OpenClone.Detail"
+                style="@style/Text.ObiClone.Detail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

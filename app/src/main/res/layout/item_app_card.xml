@@ -36,7 +36,7 @@
 
         <TextView
             android:id="@+id/appName"
-            style="@style/Text.OpenClone.ItemTitle"
+            style="@style/Text.ObiClone.ItemTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -45,7 +45,7 @@
 
         <TextView
             android:id="@+id/appPackage"
-            style="@style/Text.OpenClone.Caption"
+            style="@style/Text.ObiClone.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"

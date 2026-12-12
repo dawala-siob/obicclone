@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.OpenClone" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.ObiClone" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent_white</item>
         <item name="colorOnPrimary">@color/text_on_white</item>
         <item name="colorSecondary">@color/accent_white</item>
@@ -27,9 +27,9 @@
     <!-- Typography roles from DESAIN.md section 2.
          Dotted style names inherit from their prefix, so the base style
          must exist even when it carries no attributes of its own. -->
-    <style name="Text.OpenClone" parent="" />
+    <style name="Text.ObiClone" parent="" />
 
-    <style name="Text.OpenClone.BrandTitle">
+    <style name="Text.ObiClone.BrandTitle">
         <item name="android:textSize">24sp</item>
         <item name="android:lineSpacingExtra">6sp</item>
         <item name="android:textStyle">bold</item>
@@ -37,75 +37,75 @@
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.HeroMetric">
+    <style name="Text.ObiClone.HeroMetric">
         <item name="android:textSize">32sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.HeroHeading">
+    <style name="Text.ObiClone.HeroHeading">
         <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.PageTitle">
+    <style name="Text.ObiClone.PageTitle">
         <item name="android:textSize">20sp</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <style name="Text.OpenClone.StatusHeading">
+    <style name="Text.ObiClone.StatusHeading">
         <item name="android:textSize">18sp</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <style name="Text.OpenClone.SectionTitle">
+    <style name="Text.ObiClone.SectionTitle">
         <item name="android:textSize">16sp</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <style name="Text.OpenClone.ItemTitle">
+    <style name="Text.ObiClone.ItemTitle">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <style name="Text.OpenClone.Body">
+    <style name="Text.ObiClone.Body">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.Detail">
+    <style name="Text.ObiClone.Detail">
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.Caption">
+    <style name="Text.ObiClone.Caption">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.Label">
+    <style name="Text.ObiClone.Label">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
-    <style name="Text.OpenClone.ListHeader">
+    <style name="Text.ObiClone.ListHeader">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <style name="Text.OpenClone.NavLabel">
+    <style name="Text.ObiClone.NavLabel">
         <item name="android:textSize">11sp</item>
         <item name="android:textColor">@color/text_muted</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -113,9 +113,9 @@
 
     <!-- Widgets. The empty parent stops Android from resolving the implicit
          parent style "Widget", which does not exist. -->
-    <style name="Widget.OpenClone" parent="" />
+    <style name="Widget.ObiClone" parent="" />
 
-    <style name="Widget.OpenClone.Button" parent="Widget.OpenClone" />
+    <style name="Widget.ObiClone.Button" parent="Widget.ObiClone" />
 
     <!-- Buttons.
 
@@ -126,7 +126,7 @@
          render as blank white boxes: white fill from colorPrimary plus white
          text. So instead of fighting the drawable, drive the Material
          attributes directly: backgroundTint, cornerRadius and stroke. -->
-    <style name="Widget.OpenClone.Button.Primary">
+    <style name="Widget.ObiClone.Button.Primary">
         <item name="android:textColor">@color/text_on_white</item>
         <item name="android:textSize">15sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -142,7 +142,7 @@
         <item name="cornerRadius">14dp</item>
     </style>
 
-    <style name="Widget.OpenClone.Button.Secondary">
+    <style name="Widget.ObiClone.Button.Secondary">
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:textSize">15sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -158,7 +158,7 @@
         <item name="cornerRadius">12dp</item>
     </style>
 
-    <style name="Widget.OpenClone.Button.Outline">
+    <style name="Widget.ObiClone.Button.Outline">
         <item name="android:textColor">@color/accent_white</item>
         <item name="android:textSize">15sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -176,7 +176,7 @@
         <item name="strokeColor">@color/border_input</item>
     </style>
 
-    <style name="Widget.OpenClone.LinkRow">
+    <style name="Widget.ObiClone.LinkRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">56dp</item>
@@ -189,7 +189,7 @@
         <item name="android:paddingEnd">14dp</item>
     </style>
 
-    <style name="Widget.OpenClone.IconButton">
+    <style name="Widget.ObiClone.IconButton">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="android:background">@drawable/ripple_circle</item>

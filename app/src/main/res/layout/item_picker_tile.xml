@@ -24,7 +24,7 @@
 
     <TextView
         android:id="@+id/tileName"
-        style="@style/Text.OpenClone.Caption"
+        style="@style/Text.ObiClone.Caption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
