@@ -18,10 +18,17 @@ jobs:
     env:
       # Base64 of the release keystore. When the secret is absent (forks,
       # pull requests) the job falls back to a debug build so CI still works.
+      # In this fork, non-PR builds without the secret use a keystore kept
+      # in the Actions cache instead, so the signing key stays consistent
+      # across builds and in-app updates can install over the previous
+      # version. The cache password below is a made-up CI value, not a
+      # user secret; the keystore itself only lives in the Actions cache.
       KEYSTORE_B64: ${{ secrets.OPENCLONE_KEYSTORE_BASE64 }}
       OPENCLONE_KEYSTORE_PASSWORD: ${{ secrets.OPENCLONE_KEYSTORE_PASSWORD }}
       OPENCLONE_KEY_ALIAS: ${{ secrets.OPENCLONE_KEY_ALIAS }}
       OPENCLONE_KEY_PASSWORD: ${{ secrets.OPENCLONE_KEY_PASSWORD }}
+      CI_KEYSTORE_PASSWORD: openclone-ci-signing
+      CI_KEY_ALIAS: openclone
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -52,11 +59,36 @@ jobs:
       - name: Run Android lint
         run: ./gradlew lintDebug --no-daemon
 
-      - name: Decode release keystore
-        if: env.KEYSTORE_B64 != ''
+      - name: Restore cached signing keystore
+        if: github.event_name != 'pull_request' && env.KEYSTORE_B64 == ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.openclone-signing
+          key: openclone-release-keystore-v1
+
+      - name: Prepare release signing
+        if: github.event_name != 'pull_request'
         run: |
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/openclone-release.jks"
-          echo "OPENCLONE_KEYSTORE=$RUNNER_TEMP/openclone-release.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/openclone-release.jks"
+            echo "OPENCLONE_KEYSTORE=$RUNNER_TEMP/openclone-release.jks" >> "$GITHUB_ENV"
+          else
+            mkdir -p "$HOME/.openclone-signing"
+            KEYSTORE="$HOME/.openclone-signing/openclone-release.jks"
+            if [ ! -f "$KEYSTORE" ]; then
+              keytool -genkeypair -v \
+                -keystore "$KEYSTORE" \
+                -alias "$CI_KEY_ALIAS" \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$CI_KEYSTORE_PASSWORD" \
+                -keypass "$CI_KEYSTORE_PASSWORD" \
+                -dname "CN=OpenClone, OU=mrobis Studio, O=mrobis Studio, L=Indonesia, C=ID"
+            fi
+            echo "OPENCLONE_KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
+            echo "OPENCLONE_KEYSTORE_PASSWORD=$CI_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "OPENCLONE_KEY_ALIAS=$CI_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "OPENCLONE_KEY_PASSWORD=$CI_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          fi
 
       - name: Build APK
         run: |
@@ -67,12 +99,74 @@ jobs:
             ./gradlew assembleDebug --no-daemon
           fi
 
+      - name: Prepare terbaru release assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          APK="$(find app/build/outputs/apk -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          mkdir -p dist-terbaru
+          cp "$APK" dist-terbaru/OpenClone.apk
+          VERSION_CODE="$(grep -oE 'appVersionCode = [0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')"
+          VERSION_NAME="$(grep -oE 'appVersionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)"
+          SHA256="$(sha256sum dist-terbaru/OpenClone.apk | cut -d' ' -f1)"
+          cat > dist-terbaru/version.json <<EOF
+          {
+            "versionCode": $VERSION_CODE,
+            "versionName": "$VERSION_NAME",
+            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/terbaru/OpenClone.apk",
+            "sha256": "$SHA256",
+            "notes": "OpenClone $VERSION_NAME dengan update otomatis dari dalam aplikasi."
+          }
+          EOF
+          cat dist-terbaru/version.json
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
           name: OpenClone-apk
           path: app/build/outputs/apk/*/*.apk
           if-no-files-found: error
+
+      - name: Upload terbaru assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenClone-terbaru
+          path: dist-terbaru/*
+          if-no-files-found: error
+
+  publish-terbaru:
+    name: Publish terbaru release
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - name: Download terbaru assets
+        uses: actions/download-artifact@v8
+        with:
+          name: OpenClone-terbaru
+          path: dist
+
+      - name: Publish or overwrite terbaru release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Release terbaru OpenClone dari fork dawala-siob. Aplikasi memeriksa version.json di release ini untuk update otomatis."
+          if gh release view terbaru --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/terbaru" \
+              -f sha="${{ github.sha }}" -F force=true >/dev/null || true
+            gh release upload terbaru dist/OpenClone.apk dist/version.json \
+              --repo "${{ github.repository }}" --clobber
+            gh release edit terbaru --repo "${{ github.repository }}" \
+              --title "OpenClone terbaru" --notes "$NOTES"
+          else
+            gh release create terbaru dist/OpenClone.apk dist/version.json \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "OpenClone terbaru" --notes "$NOTES"
+          fi
 
   release:
     name: Create GitHub Release
