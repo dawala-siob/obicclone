@@ -51,7 +51,8 @@ class HistoryAdapter(
 
         val iconPx = (ICON_DP * holder.itemView.resources.displayMetrics.density).toInt()
         holder.binding.historyIcon.setImageDrawable(
-            AppIcons.load(context, record.newPackage, iconPx)
+            AppIcons.loadClonePreview(context, record.newPackage, iconPx)
+                ?: AppIcons.load(context, record.newPackage, iconPx)
                 ?: AppIcons.load(context, record.originalPackage, iconPx),
         )
         holder.binding.historyIcon.contentDescription = record.newLabel

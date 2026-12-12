@@ -55,6 +55,18 @@ object AppIcons {
         return BitmapDrawable(context.resources, bitmap)
     }
 
+    /**
+     * Ikon final hasil buat ulang clone dari sidecar, didahulukan daripada
+     * ikon clone lama yang masih terpasang. Layar hasil dan riwayat harus
+     * menunjukkan ikon APK yang baru dibuat, bukan ikon sebelum update
+     * dipasang.
+     */
+    fun loadClonePreview(context: Context, packageName: String, sizePx: Int): Drawable? {
+        val px = sizePx.coerceIn(MIN_ICON_PX, MAX_ICON_PX)
+        val bitmap = loadSidecarBitmap(context, packageName, px) ?: return null
+        return BitmapDrawable(context.resources, bitmap)
+    }
+
     /** Drops cached icons for [packageName] (e.g. when regenerating a clone icon). */
     fun evict(packageName: String) {
         val prefix = "$packageName@"

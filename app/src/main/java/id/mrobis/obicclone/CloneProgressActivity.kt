@@ -516,7 +516,8 @@ class CloneProgressActivity : AppCompatActivity() {
             view.resultSize.text = formatSize(first.outputFileSize)
             lifecycleScope.launch {
                 val icon = withContext(Dispatchers.IO) {
-                    AppIcons.load(this@CloneProgressActivity, first.newPackage, dp(48))
+                    AppIcons.loadClonePreview(this@CloneProgressActivity, first.newPackage, dp(48))
+                        ?: AppIcons.load(this@CloneProgressActivity, first.newPackage, dp(48))
                         ?: AppIcons.load(this@CloneProgressActivity, first.originalPackage, dp(48))
                 }
                 if (isFinishing || isDestroyed) return@launch
@@ -580,7 +581,8 @@ class CloneProgressActivity : AppCompatActivity() {
             }
             lifecycleScope.launch {
                 val icon = withContext(Dispatchers.IO) {
-                    AppIcons.load(this@CloneProgressActivity, item.newPackage, dp(44))
+                    AppIcons.loadClonePreview(this@CloneProgressActivity, item.newPackage, dp(44))
+                        ?: AppIcons.load(this@CloneProgressActivity, item.newPackage, dp(44))
                         ?: AppIcons.load(this@CloneProgressActivity, item.originalPackage, dp(44))
                 }
                 if (!isFinishing && !isDestroyed) {
