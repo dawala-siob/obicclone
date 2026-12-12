@@ -105,17 +105,17 @@ jobs:
           APK="$(find app/build/outputs/apk -name '*.apk' | head -n 1)"
           test -n "$APK"
           mkdir -p dist-terbaru
-          cp "$APK" dist-terbaru/OpenClone.apk
+          cp "$APK" dist-terbaru/ObiClone.apk
           VERSION_CODE="$(grep -oE 'appVersionCode = [0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')"
           VERSION_NAME="$(grep -oE 'appVersionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)"
-          SHA256="$(sha256sum dist-terbaru/OpenClone.apk | cut -d' ' -f1)"
+          SHA256="$(sha256sum dist-terbaru/ObiClone.apk | cut -d' ' -f1)"
           cat > dist-terbaru/version.json <<EOF
           {
             "versionCode": $VERSION_CODE,
             "versionName": "$VERSION_NAME",
-            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/terbaru/OpenClone.apk",
+            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/terbaru/ObiClone.apk",
             "sha256": "$SHA256",
-            "notes": "OpenClone $VERSION_NAME dengan update otomatis dari dalam aplikasi."
+            "notes": "ObiClone $VERSION_NAME dengan update otomatis dari dalam aplikasi."
           }
           EOF
           cat dist-terbaru/version.json
@@ -153,19 +153,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Release terbaru OpenClone dari fork dawala-siob. Aplikasi memeriksa version.json di release ini untuk update otomatis."
+          NOTES="Release terbaru ObiClone dari fork dawala-siob. Aplikasi memeriksa version.json di release ini untuk update otomatis."
           if gh release view terbaru --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/terbaru" \
               -f sha="${{ github.sha }}" -F force=true >/dev/null || true
-            gh release upload terbaru dist/OpenClone.apk dist/version.json \
+            gh release upload terbaru dist/ObiClone.apk dist/version.json \
               --repo "${{ github.repository }}" --clobber
             gh release edit terbaru --repo "${{ github.repository }}" \
-              --title "OpenClone terbaru" --notes "$NOTES"
+              --title "ObiClone terbaru" --notes "$NOTES"
           else
-            gh release create terbaru dist/OpenClone.apk dist/version.json \
+            gh release create terbaru dist/ObiClone.apk dist/version.json \
               --repo "${{ github.repository }}" \
               --target "${{ github.sha }}" \
-              --title "OpenClone terbaru" --notes "$NOTES"
+              --title "ObiClone terbaru" --notes "$NOTES"
           fi
 
   release:
