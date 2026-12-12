@@ -720,14 +720,6 @@ class CloneConfigActivity : AppCompatActivity() {
 
     private fun setAdvancedExpanded(expanded: Boolean) {
         advancedExpanded = expanded
-        updatingInputs = true
-        savedInstanceState?.getString(STATE_UNIT_NAMES)?.let {
-            binding.unitNamesInput.setText(it)
-        }
-        savedInstanceState?.getString(STATE_TEMPLATE)?.let {
-            binding.templateInput.setText(it)
-        }
-        updatingInputs = false
         renderAdvancedState()
     }
 
