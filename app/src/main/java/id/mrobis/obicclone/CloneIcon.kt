@@ -5,6 +5,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.ExifInterface
 import java.io.ByteArrayInputStream
@@ -57,6 +60,34 @@ internal fun looksLikeRasterImage(bytes: ByteArray): Boolean {
 }
 
 /**
+ * Geometri ikon final yang aman untuk mask launcher (squircle/circle).
+ * Konten utama hanya menempati zona aman tengah, cincin dan badge seluruhnya
+ * di dalam area yang tidak terpotong sudut mask.
+ */
+internal data class IconGeometry(
+    val contentInset: Float,
+    val contentSize: Float,
+    val ringInset: Float,
+    val ringWidth: Float,
+    val badgeCenter: Float,
+    val badgeRadius: Float,
+    val maskCornerRadius: Float,
+)
+
+internal fun iconGeometry(sizePx: Int): IconGeometry {
+    val size = sizePx.coerceAtLeast(1).toFloat()
+    return IconGeometry(
+        contentInset = size * 0.15f,
+        contentSize = size * 0.70f,
+        ringInset = size * 0.11f,
+        ringWidth = size * 0.045f,
+        badgeCenter = size * 0.76f,
+        badgeRadius = size * 0.12f,
+        maskCornerRadius = size * 0.225f,
+    )
+}
+
+/**
  * Satu-satunya jalur menggambar ikon clone: normalisasi persegi, penanda
  * warna, dan badge. Pratinjau UI dan APK hasil clone memakai fungsi yang
  * sama supaya yang dilihat pengguna adalah yang dipasang.
@@ -103,12 +134,81 @@ internal object CloneIconRenderer {
         return scaled
     }
 
-    /** Ikon final: salinan persegi [base] plus cincin penanda dan badge. */
+    /**
+     * Ikon final aman launcher: [base] digambar hanya di zona aman tengah
+     * (70% kanvas) di atas warna latar hasil sampling tepi gambar, lalu
+     * cincin/badge digambar di dalam area aman. Sebelumnya ikon full-bleed
+     * dimasukkan ke resource legacy/adaptive sehingga launcher memperbesar
+     * dan memotong tepinya: gambar terlihat ter-zoom, blur, ring/badge di
+     * pojok hanya jadi bercak terpotong mask squircle.
+     */
     fun renderFinal(base: Bitmap, marker: CloneMarkerColor, badgeText: String): Bitmap {
-        val size = minOf(base.width, base.height).coerceAtLeast(1)
-        val preview = normalizeSquare(base, size)
-        drawMarker(Canvas(preview), preview.width, preview.height, marker, badgeText)
-        return preview
+        val size = ICON_PX
+        val square = normalizeSquare(base, size)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(sampleEdgeColor(square))
+        val g = iconGeometry(size)
+        val inset = g.contentInset.toInt()
+        val content = g.contentSize.toInt()
+        val clip = Path().apply {
+            addRoundRect(
+                RectF(inset.toFloat(), inset.toFloat(), (inset + content).toFloat(), (inset + content).toFloat()),
+                size * 0.16f, size * 0.16f, Path.Direction.CW,
+            )
+        }
+        canvas.save()
+        canvas.clipPath(clip)
+        canvas.drawBitmap(
+            square,
+            Rect(0, 0, square.width, square.height),
+            Rect(inset, inset, inset + content, inset + content),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+        )
+        canvas.restore()
+        if (square !== base) square.recycle()
+        drawMarker(canvas, size, size, marker, badgeText)
+        return out
+    }
+
+    /** Pratinjau menyerupai launcher: ikon final dipotong mask squircle. */
+    fun renderPreview(base: Bitmap, marker: CloneMarkerColor, badgeText: String): Bitmap {
+        val finalIcon = renderFinal(base, marker, badgeText)
+        val size = finalIcon.width
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val g = iconGeometry(size)
+        val mask = Path().apply {
+            addRoundRect(
+                RectF(0f, 0f, size.toFloat(), size.toFloat()),
+                g.maskCornerRadius, g.maskCornerRadius, Path.Direction.CW,
+            )
+        }
+        canvas.clipPath(mask)
+        canvas.drawBitmap(finalIcon, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        finalIcon.recycle()
+        return out
+    }
+
+    /** Warna rata-rata tepi gambar untuk latar di luar zona aman. */
+    private fun sampleEdgeColor(bitmap: Bitmap): Int {
+        var r = 0L; var g = 0L; var b = 0L; var n = 0L
+        val step = maxOf(1, bitmap.width / 32)
+        fun add(x: Int, y: Int) {
+            val c = bitmap.getPixel(x, y)
+            if (android.graphics.Color.alpha(c) < 128) return
+            r += android.graphics.Color.red(c)
+            g += android.graphics.Color.green(c)
+            b += android.graphics.Color.blue(c)
+            n++
+        }
+        var i = 0
+        while (i < bitmap.width) {
+            add(i, 0); add(i, bitmap.height - 1); add(0, i); add(bitmap.width - 1, i)
+            i += step
+        }
+        if (n == 0L) return 0xFFFFFFFF.toInt()
+        return android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
     }
 
     fun drawMarker(
@@ -122,11 +222,12 @@ internal object CloneIconRenderer {
         val badge = normalizedBadgeText(badgeText)
         val argb = marker.argb
         if (argb != null) {
-            val ringWidth = size * 0.055f
-            val inset = ringWidth / 2f + size * 0.01f
+            val g = iconGeometry(size.toInt())
+            val ringWidth = g.ringWidth
+            val inset = g.ringInset
             canvas.drawRoundRect(
                 inset, inset, width - inset, height - inset,
-                size * 0.18f, size * 0.18f,
+                size * 0.20f, size * 0.20f,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
                     strokeWidth = ringWidth
@@ -135,9 +236,10 @@ internal object CloneIconRenderer {
             )
         }
         if (argb == null && badge.isEmpty()) return
-        val radius = size * if (badge.isEmpty()) 0.13f else 0.17f
-        val cx = width - radius - size * 0.03f
-        val cy = height - radius - size * 0.03f
+        val g = iconGeometry(size.toInt())
+        val radius = if (badge.isEmpty()) g.badgeRadius * 0.8f else g.badgeRadius
+        val cx = g.badgeCenter
+        val cy = g.badgeCenter
         canvas.drawCircle(
             cx, cy, radius,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() },

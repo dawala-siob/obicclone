@@ -331,7 +331,7 @@ class HistoryActivity : AppCompatActivity() {
                 ?: masterIconBitmap(record.originalPackage)
             if (base != null) {
                 previewView.setImageBitmap(
-                    CloneIconRenderer.renderFinal(base, chosenMarker, chosenBadge),
+                    CloneIconRenderer.renderPreview(base, chosenMarker, chosenBadge),
                 )
             }
             statusView.text = getString(

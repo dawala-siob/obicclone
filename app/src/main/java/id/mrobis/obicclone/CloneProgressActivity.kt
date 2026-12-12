@@ -238,8 +238,15 @@ class CloneProgressActivity : AppCompatActivity() {
                     markerForBatch(singleMarker, idx)
                 },
                 badgeText = badges.getOrElse(idx) { "" },
-                iconPath = iconPaths.getOrElse(idx) { "" }.takeIf { it.isNotBlank() }
-                    ?: singleIcon,
+                // Daftar ikon batch bersifat persis per clone: entri kosong
+                // berarti clone itu memakai ikon master (mis. ikon custom
+                // per-baris dihapus), bukan mewarisi ikon tunggal/global.
+                iconPath = if (iconPaths.size == packages.size) {
+                    iconPaths[idx].takeIf { it.isNotBlank() }
+                } else {
+                    iconPaths.getOrElse(idx) { "" }.takeIf { it.isNotBlank() }
+                        ?: singleIcon
+                },
                 stripAdId = stripAdId,
             )
         }

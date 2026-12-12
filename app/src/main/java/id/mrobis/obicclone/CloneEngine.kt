@@ -321,7 +321,23 @@ class CloneEngine(private val context: Context) {
 
     /** Ikon asli aplikasi sumber sebagai PNG, untuk diberi penanda warna. */
     private fun originalIconPngBytes(packageName: String): ByteArray? = runCatching {
-        val drawable = context.packageManager.getApplicationIcon(packageName)
+        // Minta drawable densitas tertinggi yang tersedia; getApplicationIcon
+        // biasa bisa memberi raster densitas perangkat yang lalu di-upscale
+        // ke 512px dan terlihat blur di launcher.
+        val pm = context.packageManager
+        val appInfo = pm.getApplicationInfo(packageName, 0)
+        val drawable = runCatching {
+            val res = pm.getResourcesForApplication(appInfo)
+            if (appInfo.icon != 0) {
+                res.getDrawableForDensity(
+                    appInfo.icon,
+                    android.util.DisplayMetrics.DENSITY_XXXHIGH,
+                    null,
+                )
+            } else {
+                null
+            }
+        }.getOrNull() ?: pm.getApplicationIcon(packageName)
         val size = CloneIconRenderer.ICON_PX
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

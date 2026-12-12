@@ -412,8 +412,8 @@ class CloneConfigActivity : AppCompatActivity() {
         val custom = customPath?.let { decodeSampled(it, ICON_PX) }
             ?: if (useGlobalFallback) customGalleryBitmap else null
         if (custom != null) return custom
-        val drawable = AppIcons.load(this, app.packageName, dp(48)) ?: return null
         val size = dp(96).coerceAtLeast(1)
+        val drawable = AppIcons.load(this, app.packageName, size) ?: return null
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         drawable.setBounds(0, 0, size, size)
         drawable.draw(Canvas(bmp))
@@ -424,7 +424,7 @@ class CloneConfigActivity : AppCompatActivity() {
         base: Bitmap,
         marker: CloneMarkerColor,
         badge: String,
-    ): Bitmap = CloneIconRenderer.renderFinal(base, marker, badge)
+    ): Bitmap = CloneIconRenderer.renderPreview(base, marker, badge)
 
     private fun editKeyFor(spec: BatchCloneSpec, isUnit: Boolean): String =
         if (isUnit) spec.unitName else spec.newPackage

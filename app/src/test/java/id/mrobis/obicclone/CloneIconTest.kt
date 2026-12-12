@@ -90,4 +90,28 @@ class CloneIconTest {
         assertEquals("UA", specs[0].badgeText)
         assertEquals("/cache/unit-a.img", specs[0].iconPath)
     }
+
+    @Test
+    fun `iconGeometry keeps content ring and badge inside launcher safe zone`() {
+        val g = iconGeometry(512)
+        // Konten utama di zona aman tengah, tidak full-bleed.
+        assertTrue(g.contentInset >= 512 * 0.14f)
+        assertTrue(g.contentInset + g.contentSize <= 512 * 0.86f)
+        // Cincin jauh dari tepi mask.
+        assertTrue(g.ringInset - g.ringWidth / 2f >= 512 * 0.08f)
+        // Badge utuh di dalam kanvas dan menjauhi sudut mask squircle.
+        assertTrue(g.badgeCenter + g.badgeRadius <= 512 * 0.90f)
+        val diag = g.badgeCenter + g.badgeRadius * 0.7071f
+        assertTrue(diag <= 512 * 0.86f)
+        // Badge cukup besar untuk terbaca di launcher.
+        assertTrue(g.badgeRadius * 2f >= 512 * 0.22f)
+    }
+
+    @Test
+    fun `iconGeometry scales with size`() {
+        val small = iconGeometry(192)
+        val large = iconGeometry(512)
+        assertEquals(large.contentInset / 512f, small.contentInset / 192f, 0.001f)
+        assertEquals(large.badgeCenter / 512f, small.badgeCenter / 192f, 0.001f)
+    }
 }
