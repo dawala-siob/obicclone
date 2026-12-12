@@ -75,7 +75,7 @@ fun sha256Hex(file: File): String {
 }
 
 /**
- * Pembaruan otomatis dari GitHub (fork dawala-siob/openclone).
+ * Pembaruan otomatis dari GitHub (fork dawala-siob/obiclone).
  *
  * Aplikasi memeriksa version.json pada release `terbaru`, mengunduh APK
  * sendiri, memverifikasi SHA-256, lalu menyerahkannya ke [ApkInstaller]
@@ -86,7 +86,7 @@ fun sha256Hex(file: File): String {
 object AppUpdater {
 
     const val VERSION_URL =
-        "https://github.com/dawala-siob/openclone/releases/download/terbaru/version.json"
+        "https://github.com/dawala-siob/obiclone/releases/download/terbaru/version.json"
 
     private const val PREFS_NAME = "openclone_updater"
     private const val KEY_LAST_AUTO_CHECK = "last_auto_check_ms"
@@ -161,7 +161,7 @@ object AppUpdater {
             readTimeout = 15_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "OpenClone-Updater")
+            setRequestProperty("User-Agent", "ObiClone-Updater")
         }
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
@@ -234,7 +234,7 @@ object AppUpdater {
             installer.install(
                 targetPackage = activity.packageName,
                 apkFile = file,
-                displayLabel = "OpenClone ${info.versionName}",
+                displayLabel = "ObiClone ${info.versionName}",
             )
         }
     }
@@ -245,13 +245,13 @@ object AppUpdater {
         onProgress: (Int) -> Unit,
     ): File {
         val dir = File(activity.cacheDir, "updates").apply { mkdirs() }
-        val target = File(dir, "OpenClone-${info.versionName}.apk")
+        val target = File(dir, "ObiClone-${info.versionName}.apk")
         val temp = File(dir, target.name + ".part")
         val connection = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "OpenClone-Updater")
+            setRequestProperty("User-Agent", "ObiClone-Updater")
         }
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {

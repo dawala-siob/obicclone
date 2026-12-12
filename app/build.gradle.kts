@@ -5,11 +5,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersionCode = 10
-val appVersionName = "0.5.0"
+val appVersionCode = 11
+val appVersionName = "0.6.0"
 
 base {
-    archivesName.set("OpenClone-$appVersionName")
+    archivesName.set("ObiClone-$appVersionName")
 }
 
 /**
@@ -28,7 +28,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.bill.openclone"
+        applicationId = "id.mrobis.obicclone"
         minSdk = 26
         targetSdk = 34
         versionCode = appVersionCode

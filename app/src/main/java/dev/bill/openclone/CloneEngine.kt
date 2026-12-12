@@ -3,6 +3,8 @@ package dev.bill.openclone
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
 import com.android.apksig.ApkSigner
 import com.reandroid.apk.AndroidManifestBlockMerger
 import com.reandroid.apk.AndroidManifestBlockSplitSanitizer
@@ -101,14 +103,24 @@ class CloneEngine(private val context: Context) {
             ensureActive()
             applyCloneLabel(loaded, config.newLabel)
 
-            if (config.iconBytes != null) {
+            val markerArgb = config.markerColor.argb
+            if (config.iconBytes != null || markerArgb != null) {
                 onProgress("Mengganti ikon...")
                 ensureActive()
-                val normalizedIcon = normalizePngBytes(config.iconBytes)
-                replaceIcon(loaded, normalizedIcon)
-                runCatching {
-                    File(outDir, "${config.newPackage}.png").writeBytes(normalizedIcon)
-                    AppIcons.evict(config.newPackage)
+                val baseIcon = config.iconBytes
+                    ?: originalIconPngBytes(config.originalPackage)
+                if (baseIcon != null) {
+                    val normalizedIcon = normalizePngBytes(baseIcon)
+                    val finalIcon = if (markerArgb != null) {
+                        drawMarkerOnIcon(normalizedIcon, markerArgb)
+                    } else {
+                        normalizedIcon
+                    }
+                    replaceIcon(loaded, finalIcon)
+                    runCatching {
+                        File(outDir, "${config.newPackage}.png").writeBytes(finalIcon)
+                        AppIcons.evict(config.newPackage)
+                    }
                 }
             }
 
@@ -291,6 +303,65 @@ class CloneEngine(private val context: Context) {
             .sign()
         if (!outputFile.exists() || outputFile.length() == 0L) {
             throw IllegalStateException("Signing gagal, file hasil kosong")
+        }
+    }
+
+    /** Ikon asli aplikasi sumber sebagai PNG, untuk diberi penanda warna. */
+    private fun originalIconPngBytes(packageName: String): ByteArray? = runCatching {
+        val drawable = context.packageManager.getApplicationIcon(packageName)
+        val size = MAX_ICON_PX
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(canvas)
+        val out = ByteArrayOutputStream()
+        val ok = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bitmap.recycle()
+        if (ok && out.size() > 0) out.toByteArray() else null
+    }.getOrNull()
+
+    /**
+     * Gambar cincin warna mengelilingi ikon plus titik penanda di kanan bawah
+     * dengan tepi putih, supaya clone antar-unit langsung bisa dibedakan.
+     */
+    private fun drawMarkerOnIcon(pngBytes: ByteArray, markerArgb: Int): ByteArray {
+        return try {
+            val decoded = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.size)
+                ?: return pngBytes
+            val bitmap = decoded.copy(Bitmap.Config.ARGB_8888, true)
+            if (bitmap !== decoded) decoded.recycle()
+            val canvas = Canvas(bitmap)
+            val size = minOf(bitmap.width, bitmap.height).toFloat()
+            val ringWidth = size * 0.055f
+            val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = ringWidth
+                color = markerArgb
+            }
+            val inset = ringWidth / 2f + size * 0.01f
+            canvas.drawRoundRect(
+                inset, inset, bitmap.width - inset, bitmap.height - inset,
+                size * 0.18f, size * 0.18f, ringPaint,
+            )
+            val dotRadius = size * 0.13f
+            val dotCx = bitmap.width - dotRadius - size * 0.03f
+            val dotCy = bitmap.height - dotRadius - size * 0.03f
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = 0xFFFFFFFF.toInt()
+            }
+            canvas.drawCircle(dotCx, dotCy, dotRadius, borderPaint)
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = markerArgb
+            }
+            canvas.drawCircle(dotCx, dotCy, dotRadius * 0.78f, dotPaint)
+            val out = ByteArrayOutputStream()
+            val ok = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bitmap.recycle()
+            if (ok && out.size() > 0) out.toByteArray() else pngBytes
+        } catch (_: Throwable) {
+            pngBytes
         }
     }
 

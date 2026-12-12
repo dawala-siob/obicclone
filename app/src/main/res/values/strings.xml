@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenClone</string>
-    <string name="app_name_initials">OC</string>
+    <string name="app_name">ObiClone</string>
+    <string name="app_name_initials">Obi</string>
 
     <!-- Brand / navigation -->
     <string name="brand_tagline">Kelola dan buat salinan aplikasi</string>
@@ -41,6 +41,8 @@
     <string name="label_package_name">Package Name</string>
     <string name="label_app_icon">Ikon Clone</string>
     <string name="change_icon">Pilih Gambar Galeri</string>
+    <string name="label_marker_color">Penanda Warna Ikon</string>
+    <string name="marker_color_hint">Cincin dan titik warna pada ikon clone, supaya tiap unit usaha gampang dibedakan. Clone berikutnya otomatis beda warna.</string>
     <string name="cd_clear_name">Kosongkan nama</string>
     <string name="cd_reset_package">Kembalikan package name</string>
     <string name="advanced_options">Opsi Lanjutan</string>
@@ -104,7 +106,7 @@
     <string name="no_share_target">Tidak ada aplikasi untuk membagikan file ini.</string>
     <string name="install_success">Clone berhasil dipasang.</string>
     <string name="install_aborted">Pemasangan dibatalkan.</string>
-    <string name="install_unknown_sources_prompt">Aktifkan izin \"Pasang aplikasi tak dikenal\" untuk OpenClone terlebih dahulu.</string>
+    <string name="install_unknown_sources_prompt">Aktifkan izin \"Pasang aplikasi tak dikenal\" untuk ObiClone terlebih dahulu.</string>
     <string name="install_failed">Pemasangan gagal: %1$s</string>
     <string name="install_viewer_missing">Tidak ada aplikasi pemasang APK: %1$s</string>
     <string name="install_read_error">Tidak bisa membaca file APK.</string>
@@ -125,7 +127,7 @@
     <string name="compat_title">Catatan kompatibilitas</string>
     <string name="note_bullet">• %1$s</string>
     <string name="compat_shared_user_id">Aplikasi memakai sharedUserId. Atribut itu dihapus dari clone agar bisa dipasang berdampingan; data aplikasi asli tidak terbaca.</string>
-    <string name="compat_signature_permission">Aplikasi mendeklarasikan izin bertingkat signature. Izin internal clone tetap disesuaikan ke kunci OpenClone, namun akses lintas aplikasi dengan pembuat asli tidak aktif.</string>
+    <string name="compat_signature_permission">Aplikasi mendeklarasikan izin bertingkat signature. Izin internal clone tetap disesuaikan ke kunci ObiClone, namun akses lintas aplikasi dengan pembuat asli tidak aktif.</string>
     <string name="compat_extract_native_libs">Aplikasi mensyaratkan library native yang diekstrak. Kalau clone gagal membuka library, aktifkan Mode kompatibilitas di Pengaturan.</string>
     <string name="compat_splits_merged">APK split digabung menjadi satu file. Semua resource ikut terbawa, ukuran clone jadi lebih besar.</string>
     <string name="identity_title">Identitas hasil clone</string>
@@ -155,7 +157,7 @@
     <string name="settings_dark_mode">Gunakan dark mode</string>
     <string name="settings_dark_mode_desc">Tema gelap (disarankan)</string>
     <string name="settings_storage">Lokasi penyimpanan</string>
-    <string name="settings_storage_desc">/storage/emulated/0/OpenClone</string>
+    <string name="settings_storage_desc">/storage/emulated/0/ObiClone</string>
     <string name="settings_compat">Mode kompatibilitas</string>
     <string name="settings_compat_desc">Sesuaikan referensi authority, izin, dan akun di DEX serta library native</string>
     <string name="settings_auto_sign">Tanda tangan otomatis</string>
@@ -166,18 +168,18 @@
     <string name="settings_update_desc_default">Ketuk untuk memeriksa pembaruan</string>
     <string name="update_checking">Memeriksa pembaruan…</string>
     <string name="update_check_failed">Gagal memeriksa pembaruan. Periksa koneksi internet lalu coba lagi.</string>
-    <string name="update_up_to_date">OpenClone sudah versi terbaru (%1$s).</string>
+    <string name="update_up_to_date">ObiClone sudah versi terbaru (%1$s).</string>
     <string name="update_available_title">Pembaruan tersedia</string>
-    <string name="update_available_body">Versi baru OpenClone tersedia.\nTerpasang: %1$s\nTerbaru: %2$s</string>
+    <string name="update_available_body">Versi baru ObiClone tersedia.\nTerpasang: %1$s\nTerbaru: %2$s</string>
     <string name="update_download_install">Unduh &amp; pasang</string>
     <string name="update_later">Nanti</string>
     <string name="update_downloading_title">Mengunduh pembaruan</string>
-    <string name="update_downloading_progress">OpenClone %1$s — %2$d%%</string>
+    <string name="update_downloading_progress">ObiClone %1$s — %2$d%%</string>
     <string name="update_download_failed">Unduhan pembaruan gagal. Periksa koneksi internet lalu coba lagi.</string>
     <string name="update_hash_mismatch">File pembaruan tidak lolos verifikasi SHA-256, jadi tidak dipasang. Coba lagi nanti.</string>
-    <string name="settings_about">Tentang OpenClone</string>
-    <string name="settings_about_desc">v0.5.0 • Versi, lisensi, dan kredit</string>
-    <string name="settings_dark_only">OpenClone hanya tersedia dalam tema gelap.</string>
+    <string name="settings_about">Tentang ObiClone</string>
+    <string name="settings_about_desc">v0.6.0 • Versi, lisensi, dan kredit</string>
+    <string name="settings_dark_only">ObiClone hanya tersedia dalam tema gelap.</string>
     <string name="settings_sign_required">APK harus ditandatangani agar bisa dipasang.</string>
     <string name="settings_storage_body">Clone disimpan di penyimpanan privat aplikasi:\n\n%1$s\n\nGunakan Riwayat Clone untuk memasang atau membagikan APK.</string>
     <string name="action_close">Tutup</string>
@@ -222,7 +224,7 @@
 
     <!-- Tentang -->
     <string name="title_about">Tentang</string>
-    <string name="version_label">v0.5.0</string>
+    <string name="version_label">v0.6.0</string>
     <string name="version_label_format">v%1$s</string>
     <string name="about_link_unavailable">Tidak ada aplikasi untuk membuka tautan ini.</string>
     <string name="about_description">Aplikasi open-source untuk membuat\nsalinan aplikasi Android.</string>
@@ -230,5 +232,5 @@
     <string name="about_license">Lisensi</string>
     <string name="about_credits">Kredit</string>
     <string name="about_license_body">MIT License\n\nCopyright (c) 2026 Nabil Deja\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction.</string>
-    <string name="about_credits_body">Dibuat oleh Nabil Deja.\n\nTerima kasih kepada komunitas open source Android atas pustaka dan alat yang membuat proyek ini mungkin.</string>
+    <string name="about_credits_body">ObiClone adalah pengembangan dari OpenClone buatan Nabil Deja (lisensi MIT).\n\nTerima kasih kepada komunitas open source Android atas pustaka dan alat yang membuat proyek ini mungkin.</string>
 </resources>

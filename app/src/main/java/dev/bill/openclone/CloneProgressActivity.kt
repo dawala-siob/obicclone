@@ -189,6 +189,7 @@ class CloneProgressActivity : AppCompatActivity() {
         val originalLabel = intent.getStringExtra(EXTRA_ORIGINAL_LABEL).orEmpty()
         val iconPath = intent.getStringExtra(EXTRA_ICON_PATH)
         val stripAdId = intent.getBooleanExtra(EXTRA_STRIP_AD_ID, false)
+        val markerColor = cloneMarkerFromName(intent.getStringExtra(EXTRA_MARKER_COLOR))
         val compatMode = SettingsActivity.isCompatModeEnabled(this)
 
         lifecycleScope.launch {
@@ -222,6 +223,7 @@ class CloneProgressActivity : AppCompatActivity() {
                             newPackage = targetPkg,
                             newLabel = targetLabel,
                             iconBytes = rawCustomBytes,
+                            markerColor = markerForBatch(markerColor, idx),
                             stripAdId = stripAdId,
                             compatMode = compatMode,
                         )
@@ -693,6 +695,7 @@ class CloneProgressActivity : AppCompatActivity() {
         const val EXTRA_BATCH_LABELS = "batch_labels"
         const val EXTRA_ICON_PATH = "icon_path"
         const val EXTRA_STRIP_AD_ID = "strip_ad_id"
+        const val EXTRA_MARKER_COLOR = "marker_color"
 
         private const val STEP_PREPARE = 0
         private const val STEP_FINALIZE = 4

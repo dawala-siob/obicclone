@@ -10,6 +10,8 @@ data class CloneConfig(
     val newLabel: String,
     /** Raw PNG/JPEG bytes picked from the gallery, or null to keep the original icon. */
     val iconBytes: ByteArray?,
+    /** Warna penanda pada ikon clone, supaya clone antar-unit gampang dibedakan. */
+    val markerColor: CloneMarkerColor = CloneMarkerColor.NONE,
     /**
      * Drop the `com.google.android.gms.permission.AD_ID` permission from the
      * clone's manifest. Without it the system reports a zeroed advertising ID
@@ -173,4 +175,31 @@ fun isValidPackageName(name: String): Boolean {
             segment.all { it.isLetterOrDigit() || it == '_' } &&
             !segment.first().isDigit()
     }
+}
+
+/** Pilihan warna penanda ikon clone. NONE berarti ikon tidak diberi penanda. */
+enum class CloneMarkerColor(val label: String, val argb: Int?) {
+    NONE("Tanpa", null),
+    RED("Merah", 0xFFE53935.toInt()),
+    GREEN("Hijau", 0xFF43A047.toInt()),
+    BLUE("Biru", 0xFF1E88E5.toInt()),
+    YELLOW("Kuning", 0xFFFDD835.toInt()),
+    PURPLE("Ungu", 0xFF8E24AA.toInt()),
+    ORANGE("Oranye", 0xFFFB8C00.toInt()),
+    PINK("Merah muda", 0xFFEC407A.toInt()),
+}
+
+fun cloneMarkerFromName(name: String?): CloneMarkerColor =
+    CloneMarkerColor.values().firstOrNull { it.name == name } ?: CloneMarkerColor.NONE
+
+/**
+ * Warna penanda untuk clone ke-[index] dalam satu batch. Clone pertama memakai
+ * warna pilihan pengguna, clone berikutnya berputar ke warna lain supaya tiap
+ * unit usaha langsung beda warna. NONE tetap NONE untuk semua clone.
+ */
+fun markerForBatch(selected: CloneMarkerColor, index: Int): CloneMarkerColor {
+    if (selected == CloneMarkerColor.NONE) return CloneMarkerColor.NONE
+    val palette = CloneMarkerColor.values().filter { it.argb != null }
+    val start = palette.indexOf(selected).coerceAtLeast(0)
+    return palette[(start + index.coerceAtLeast(0)) % palette.size]
 }

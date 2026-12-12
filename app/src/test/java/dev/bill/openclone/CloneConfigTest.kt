@@ -130,4 +130,25 @@ class CloneConfigTest {
             specs,
         )
     }
+
+    @Test
+    fun `marker none stays none for whole batch`() {
+        assertEquals(CloneMarkerColor.NONE, markerForBatch(CloneMarkerColor.NONE, 0))
+        assertEquals(CloneMarkerColor.NONE, markerForBatch(CloneMarkerColor.NONE, 5))
+    }
+
+    @Test
+    fun `marker rotates per clone starting from selected color`() {
+        assertEquals(CloneMarkerColor.RED, markerForBatch(CloneMarkerColor.RED, 0))
+        assertEquals(CloneMarkerColor.GREEN, markerForBatch(CloneMarkerColor.RED, 1))
+        assertEquals(CloneMarkerColor.BLUE, markerForBatch(CloneMarkerColor.RED, 2))
+        assertEquals(CloneMarkerColor.RED, markerForBatch(CloneMarkerColor.PINK, 1))
+    }
+
+    @Test
+    fun `marker from name falls back to none`() {
+        assertEquals(CloneMarkerColor.PURPLE, cloneMarkerFromName("PURPLE"))
+        assertEquals(CloneMarkerColor.NONE, cloneMarkerFromName("tidak-ada"))
+        assertEquals(CloneMarkerColor.NONE, cloneMarkerFromName(null))
+    }
 }

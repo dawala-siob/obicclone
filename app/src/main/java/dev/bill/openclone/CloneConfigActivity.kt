@@ -3,6 +3,8 @@ package dev.bill.openclone
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -39,6 +41,8 @@ class CloneConfigActivity : AppCompatActivity() {
     private var iconPath: String? = null
     private var advancedExpanded: Boolean = false
     private var stripAdId: Boolean = false
+    private var markerColor: CloneMarkerColor = CloneMarkerColor.NONE
+    private val markerChips = LinkedHashMap<CloneMarkerColor, TextView>()
 
     private var updatingInputs = false
     private val quickCountChips = LinkedHashMap<Int, TextView>()
@@ -58,8 +62,10 @@ class CloneConfigActivity : AppCompatActivity() {
         iconPath = savedInstanceState?.getString(STATE_ICON_PATH)
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED_EXPANDED) ?: false
         stripAdId = savedInstanceState?.getBoolean(STATE_STRIP_AD_ID) ?: false
+        markerColor = cloneMarkerFromName(savedInstanceState?.getString(STATE_MARKER_COLOR))
 
         setupQuickCountChips()
+        setupMarkerChips()
 
         updatingInputs = true
         binding.countInput.setText(cloneCount.toString())
@@ -107,6 +113,7 @@ class CloneConfigActivity : AppCompatActivity() {
         outState.putString(STATE_ICON_PATH, iconPath)
         outState.putBoolean(STATE_ADVANCED_EXPANDED, advancedExpanded)
         outState.putBoolean(STATE_STRIP_AD_ID, stripAdId)
+        outState.putString(STATE_MARKER_COLOR, markerColor.name)
     }
 
     private fun setupQuickCountChips() {
@@ -298,13 +305,63 @@ class CloneConfigActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupMarkerChips() {
+        binding.markerColorContainer.removeAllViews()
+        markerChips.clear()
+        for (marker in CloneMarkerColor.values()) {
+            val chip = createPillChip(if (marker.argb == null) marker.label else "\u25CF ${marker.label}")
+            chip.setOnClickListener {
+                markerColor = marker
+                renderMarkerChipStyles()
+                refreshIconPreview()
+            }
+            binding.markerColorContainer.addView(chip)
+            markerChips[marker] = chip
+        }
+        renderMarkerChipStyles()
+    }
+
+    private fun renderMarkerChipStyles() {
+        markerChips.forEach { (marker, chip) ->
+            styleChip(chip, active = marker == markerColor)
+            marker.argb?.let { argb ->
+                if (marker != markerColor) chip.setTextColor(argb)
+            }
+        }
+    }
+
     private fun refreshIconPreview() {
         val app = sourceApp ?: return
-        val custom = customGalleryBitmap
-        if (custom != null) {
-            binding.iconPreview.setImageBitmap(custom)
-        } else {
+        val base: Bitmap? = customGalleryBitmap ?: AppIcons.load(this, app.packageName, dp(48))?.let { drawable ->
+            val size = dp(96).coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bmp))
+            bmp
+        }
+        val argb = markerColor.argb
+        if (base == null) {
             binding.iconPreview.setImageDrawable(AppIcons.load(this, app.packageName, dp(48)))
+        } else if (argb == null) {
+            binding.iconPreview.setImageBitmap(base)
+        } else {
+            val preview = base.copy(Bitmap.Config.ARGB_8888, true)
+            val canvas = Canvas(preview)
+            val size = minOf(preview.width, preview.height).toFloat()
+            val ringWidth = size * 0.055f
+            val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = ringWidth
+                color = argb
+            }
+            val inset = ringWidth / 2f + size * 0.01f
+            canvas.drawRoundRect(inset, inset, preview.width - inset, preview.height - inset, size * 0.18f, size * 0.18f, ringPaint)
+            val dotRadius = size * 0.13f
+            val dotCx = preview.width - dotRadius - size * 0.03f
+            val dotCy = preview.height - dotRadius - size * 0.03f
+            canvas.drawCircle(dotCx, dotCy, dotRadius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+            canvas.drawCircle(dotCx, dotCy, dotRadius * 0.78f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb })
+            binding.iconPreview.setImageBitmap(preview)
         }
     }
 
@@ -354,7 +411,8 @@ class CloneConfigActivity : AppCompatActivity() {
                     ArrayList(specs.map { it.newLabel }),
                 )
                 .putExtra(CloneProgressActivity.EXTRA_ICON_PATH, iconPath)
-                .putExtra(CloneProgressActivity.EXTRA_STRIP_AD_ID, stripAdId),
+                .putExtra(CloneProgressActivity.EXTRA_STRIP_AD_ID, stripAdId)
+                .putExtra(CloneProgressActivity.EXTRA_MARKER_COLOR, markerColor.name),
         )
     }
 
@@ -455,6 +513,7 @@ class CloneConfigActivity : AppCompatActivity() {
         private const val STATE_ICON_PATH = "state_icon_path"
         private const val STATE_ADVANCED_EXPANDED = "state_advanced_expanded"
         private const val STATE_STRIP_AD_ID = "state_strip_ad_id"
+        private const val STATE_MARKER_COLOR = "state_marker_color"
         private const val ICON_MIME = "image/*"
 
         /** Target size for decoding a gallery image used as the clone icon. */

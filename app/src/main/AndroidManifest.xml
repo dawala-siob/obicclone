@@ -12,7 +12,7 @@
 
     <!--
         In-app updates only: check version.json and download the new APK
-        from GitHub (dawala-siob/openclone). Cloning itself stays offline.
+        from GitHub (dawala-siob/obiclone). Cloning itself stays offline.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Kotak belakang: salinan -->
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M50,24h22a12,12 0,0 1,12 12v22a12,12 0,0 1,-12 12H50a12,12 0,0 1,-12 -12V36a12,12 0,0 1,12 -12z" />
+    <!-- Kotak depan: aslinya -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M36,38h22a12,12 0,0 1,12 12v22a12,12 0,0 1,-12 12H36a12,12 0,0 1,-12 -12V50a12,12 0,0 1,12 -12z" />
+    <!-- Huruf O -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:fillColor="#00000000"
+        android:pathData="M47,50m-11,0a11,11 0,1 0,22 0a11,11 0,1 0,-22 0" />
+</vector>
