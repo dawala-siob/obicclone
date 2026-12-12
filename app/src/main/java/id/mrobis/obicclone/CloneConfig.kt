@@ -75,6 +75,8 @@ data class BatchCloneSpec(
     val unitName: String = "",
     val markerColor: CloneMarkerColor = CloneMarkerColor.NONE,
     val badgeText: String = "",
+    /** Berkas ikon custom khusus clone ini, atau null bila ikon master/global. */
+    val iconPath: String? = null,
 )
 
 fun nextCloneNumber(originalPackage: String, existingPackages: Set<String>): Int {
