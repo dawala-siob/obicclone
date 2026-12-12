@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersionCode = 12
-val appVersionName = "0.7.0"
+val appVersionCode = 13
+val appVersionName = "0.8.0"
 
 base {
     archivesName.set("ObiClone-$appVersionName")
@@ -15,16 +15,21 @@ base {
 /**
  * Release signing. The keystore and its passwords never live in the repository:
  * locally they come from `signing.properties` at the project root, and in CI from
- * OPENCLONE_KEYSTORE* environment variables. Without either, `assembleRelease`
- * still works but produces an unsigned APK.
+ * OBICLONE_KEYSTORE* environment variables. The OPENCLONE_KEYSTORE* names
+ * are accepted only as a temporary transition fallback until CI is renamed.
+ * Without either, `assembleRelease` still works but produces an unsigned APK.
  */
+fun signingEnv(name: String): String? =
+    System.getenv("OBICLONE_$name")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("OPENCLONE_$name")?.takeIf { it.isNotBlank() }
+
 val releaseSigningFile = rootProject.file("signing.properties")
 val releaseSigningFromFile = releaseSigningFile.isFile
-val releaseSigningFromEnv = !System.getenv("OPENCLONE_KEYSTORE").isNullOrBlank()
+val releaseSigningFromEnv = !signingEnv("KEYSTORE").isNullOrBlank()
 val hasReleaseSigning = releaseSigningFromFile || releaseSigningFromEnv
 
 android {
-    namespace = "dev.bill.openclone"
+    namespace = "id.mrobis.obicclone"
     compileSdk = 34
 
     defaultConfig {
@@ -47,10 +52,10 @@ android {
                     keyAlias = props.getProperty("keyAlias")
                     keyPassword = props.getProperty("keyPassword")
                 } else {
-                    storeFile = file(System.getenv("OPENCLONE_KEYSTORE"))
-                    storePassword = System.getenv("OPENCLONE_KEYSTORE_PASSWORD")
-                    keyAlias = System.getenv("OPENCLONE_KEY_ALIAS")
-                    keyPassword = System.getenv("OPENCLONE_KEY_PASSWORD")
+                    storeFile = file(signingEnv("KEYSTORE"))
+                    storePassword = signingEnv("KEYSTORE_PASSWORD")
+                    keyAlias = signingEnv("KEY_ALIAS")
+                    keyPassword = signingEnv("KEY_PASSWORD")
                 }
             }
         }

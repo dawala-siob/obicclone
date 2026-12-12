@@ -20,12 +20,12 @@
 
         <ImageButton
             android:id="@+id/backButton"
-            style="@style/Widget.OpenClone.IconButton"
+            style="@style/Widget.ObiClone.IconButton"
             android:contentDescription="@string/cd_back"
             android:src="@drawable/ic_back" />
 
         <TextView
-            style="@style/Text.OpenClone.PageTitle"
+            style="@style/Text.ObiClone.PageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
@@ -49,7 +49,7 @@
             android:paddingBottom="24dp">
 
             <TextView
-                style="@style/Text.OpenClone.Detail"
+                style="@style/Text.ObiClone.Detail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/settings_group_general"
@@ -86,14 +86,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_dark_mode"
                         android:textSize="14sp" />
 
                     <TextView
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -140,7 +140,7 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_storage"
@@ -148,7 +148,7 @@
 
                     <TextView
                         android:id="@+id/storageValue"
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -168,7 +168,7 @@
 
             <!-- Cloning group -->
             <TextView
-                style="@style/Text.OpenClone.Detail"
+                style="@style/Text.ObiClone.Detail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -205,14 +205,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_compat"
                         android:textSize="14sp" />
 
                     <TextView
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -255,14 +255,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_auto_sign"
                         android:textSize="14sp" />
 
                     <TextView
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -279,7 +279,7 @@
 
             <!-- Keystore group: export/import the one key that signs every clone. -->
             <TextView
-                style="@style/Text.OpenClone.Detail"
+                style="@style/Text.ObiClone.Detail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -319,7 +319,7 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_keystore_status"
@@ -327,7 +327,7 @@
 
                     <TextView
                         android:id="@+id/keystoreStatus"
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -376,14 +376,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_keystore_export"
                         android:textSize="14sp" />
 
                     <TextView
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -430,14 +430,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_keystore_import"
                         android:textSize="14sp" />
 
                     <TextView
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -455,7 +455,7 @@
 
             <!-- Info group: the only route to Layar 8 "Tentang". -->
             <TextView
-                style="@style/Text.OpenClone.Detail"
+                style="@style/Text.ObiClone.Detail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -495,7 +495,7 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_update"
@@ -503,7 +503,7 @@
 
                     <TextView
                         android:id="@+id/updateStatus"
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -550,14 +550,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_about"
                         android:textSize="14sp" />
 
                     <TextView
-                        style="@style/Text.OpenClone.Caption"
+                        style="@style/Text.ObiClone.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -575,7 +575,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <dev.bill.openclone.BottomNavView
+    <id.mrobis.obicclone.BottomNavView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="64dp" />

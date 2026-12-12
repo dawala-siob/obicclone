@@ -20,12 +20,12 @@
 
         <ImageButton
             android:id="@+id/backButton"
-            style="@style/Widget.OpenClone.IconButton"
+            style="@style/Widget.ObiClone.IconButton"
             android:contentDescription="@string/cd_back"
             android:src="@drawable/ic_back" />
 
         <TextView
-            style="@style/Text.OpenClone.PageTitle"
+            style="@style/Text.ObiClone.PageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
@@ -34,7 +34,7 @@
 
     <EditText
         android:id="@+id/searchInput"
-        style="@style/Text.OpenClone.Body"
+        style="@style/Text.ObiClone.Body"
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginStart="16dp"
@@ -75,7 +75,7 @@
 
         <TextView
             android:id="@+id/emptyView"
-            style="@style/Text.OpenClone.Detail"
+            style="@style/Text.ObiClone.Detail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"

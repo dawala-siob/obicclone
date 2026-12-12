@@ -20,12 +20,12 @@
 
         <ImageButton
             android:id="@+id/backButton"
-            style="@style/Widget.OpenClone.IconButton"
+            style="@style/Widget.ObiClone.IconButton"
             android:contentDescription="@string/cd_back"
             android:src="@drawable/ic_back" />
 
         <TextView
-            style="@style/Text.OpenClone.PageTitle"
+            style="@style/Text.ObiClone.PageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
@@ -65,7 +65,7 @@
             </FrameLayout>
 
             <TextView
-                style="@style/Text.OpenClone.HeroHeading"
+                style="@style/Text.ObiClone.HeroHeading"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -73,7 +73,7 @@
 
             <TextView
                 android:id="@+id/versionLabel"
-                style="@style/Text.OpenClone.Caption"
+                style="@style/Text.ObiClone.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -86,7 +86,7 @@
                 android:textColor="@color/accent_white" />
 
             <TextView
-                style="@style/Text.OpenClone.Detail"
+                style="@style/Text.ObiClone.Detail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -96,7 +96,7 @@
 
             <LinearLayout
                 android:id="@+id/githubRow"
-                style="@style/Widget.OpenClone.LinkRow"
+                style="@style/Widget.ObiClone.LinkRow"
                 android:layout_marginTop="28dp">
 
                 <ImageView
@@ -107,7 +107,7 @@
                     app:tint="@color/accent_white" />
 
                 <TextView
-                    style="@style/Text.OpenClone.Body"
+                    style="@style/Text.ObiClone.Body"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
@@ -124,7 +124,7 @@
 
             <LinearLayout
                 android:id="@+id/licenseRow"
-                style="@style/Widget.OpenClone.LinkRow"
+                style="@style/Widget.ObiClone.LinkRow"
                 android:layout_marginTop="10dp">
 
                 <ImageView
@@ -135,7 +135,7 @@
                     app:tint="@color/accent_white" />
 
                 <TextView
-                    style="@style/Text.OpenClone.Body"
+                    style="@style/Text.ObiClone.Body"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
@@ -152,7 +152,7 @@
 
             <LinearLayout
                 android:id="@+id/creditsRow"
-                style="@style/Widget.OpenClone.LinkRow"
+                style="@style/Widget.ObiClone.LinkRow"
                 android:layout_marginTop="10dp">
 
                 <ImageView
@@ -163,7 +163,7 @@
                     app:tint="@color/accent_white" />
 
                 <TextView
-                    style="@style/Text.OpenClone.Body"
+                    style="@style/Text.ObiClone.Body"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"

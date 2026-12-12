@@ -33,13 +33,13 @@
                 android:orientation="vertical">
 
                 <TextView
-                    style="@style/Text.OpenClone.BrandTitle"
+                    style="@style/Text.ObiClone.BrandTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/app_name" />
 
                 <TextView
-                    style="@style/Text.OpenClone.Detail"
+                    style="@style/Text.ObiClone.Detail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
@@ -48,14 +48,14 @@
 
             <ImageView
                 android:id="@+id/settingsButton"
-                style="@style/Widget.OpenClone.IconButton"
+                style="@style/Widget.ObiClone.IconButton"
                 android:contentDescription="@string/cd_settings"
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
 
         <EditText
             android:id="@+id/searchInput"
-            style="@style/Text.OpenClone.Body"
+            style="@style/Text.ObiClone.Body"
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="12dp"
@@ -92,7 +92,7 @@
 
                 <TextView
                     android:id="@+id/chipAll"
-                    style="@style/Text.OpenClone.Caption"
+                    style="@style/Text.ObiClone.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:background="@drawable/bg_chip_active_touch"
@@ -108,7 +108,7 @@
 
                 <TextView
                     android:id="@+id/chipSystem"
-                    style="@style/Text.OpenClone.Caption"
+                    style="@style/Text.ObiClone.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
@@ -125,7 +125,7 @@
 
                 <TextView
                     android:id="@+id/chipUser"
-                    style="@style/Text.OpenClone.Caption"
+                    style="@style/Text.ObiClone.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
@@ -151,7 +151,7 @@
 
             <TextView
                 android:id="@+id/listHeader"
-                style="@style/Text.OpenClone.ListHeader"
+                style="@style/Text.ObiClone.ListHeader"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -159,7 +159,7 @@
 
             <ImageView
                 android:id="@+id/pickerButton"
-                style="@style/Widget.OpenClone.IconButton"
+                style="@style/Widget.ObiClone.IconButton"
                 android:contentDescription="@string/cd_sort"
                 android:padding="12dp"
                 android:src="@drawable/ic_grid" />
@@ -184,7 +184,7 @@
 
         <TextView
             android:id="@+id/emptyView"
-            style="@style/Text.OpenClone.Detail"
+            style="@style/Text.ObiClone.Detail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
@@ -192,7 +192,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <dev.bill.openclone.BottomNavView
+    <id.mrobis.obicclone.BottomNavView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="64dp" />

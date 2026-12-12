@@ -22,12 +22,12 @@
 
         <ImageButton
             android:id="@+id/backButton"
-            style="@style/Widget.OpenClone.IconButton"
+            style="@style/Widget.ObiClone.IconButton"
             android:contentDescription="@string/cd_back"
             android:src="@drawable/ic_back" />
 
         <TextView
-            style="@style/Text.OpenClone.PageTitle"
+            style="@style/Text.ObiClone.PageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
@@ -78,7 +78,7 @@
 
                     <TextView
                         android:id="@+id/sourceName"
-                        style="@style/Text.OpenClone.SectionTitle"
+                        style="@style/Text.ObiClone.SectionTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
@@ -87,7 +87,7 @@
 
                     <TextView
                         android:id="@+id/sourcePackage"
-                        style="@style/Text.OpenClone.Detail"
+                        style="@style/Text.ObiClone.Detail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -106,14 +106,14 @@
                 android:padding="16dp">
 
                 <TextView
-                    style="@style/Text.OpenClone.SectionTitle"
+                    style="@style/Text.ObiClone.SectionTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/config_section" />
 
                 <!-- Jumlah Clone -->
                 <TextView
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
@@ -128,13 +128,13 @@
 
                     <ImageButton
                         android:id="@+id/decreaseCountButton"
-                        style="@style/Widget.OpenClone.IconButton"
+                        style="@style/Widget.ObiClone.IconButton"
                         android:contentDescription="@string/cd_decrease_count"
                         android:src="@drawable/ic_remove" />
 
                     <EditText
                         android:id="@+id/countInput"
-                        style="@style/Text.OpenClone.SectionTitle"
+                        style="@style/Text.ObiClone.SectionTitle"
                         android:layout_width="68dp"
                         android:layout_height="48dp"
                         android:layout_marginStart="4dp"
@@ -152,7 +152,7 @@
 
                     <ImageButton
                         android:id="@+id/increaseCountButton"
-                        style="@style/Widget.OpenClone.IconButton"
+                        style="@style/Widget.ObiClone.IconButton"
                         android:contentDescription="@string/cd_increase_count"
                         android:src="@drawable/ic_add" />
 
@@ -174,7 +174,7 @@
 
                 <TextView
                     android:id="@+id/batchSummaryText"
-                    style="@style/Text.OpenClone.Caption"
+                    style="@style/Text.ObiClone.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -185,14 +185,14 @@
 
                 <!-- Batch per unit usaha: satu nama unit per baris -->
                 <TextView
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/label_unit_batch" />
 
                 <TextView
-                    style="@style/Text.OpenClone.Caption"
+                    style="@style/Text.ObiClone.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
@@ -200,7 +200,7 @@
 
                 <EditText
                     android:id="@+id/unitNamesInput"
-                    style="@style/Text.OpenClone.Body"
+                    style="@style/Text.ObiClone.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -221,7 +221,7 @@
 
                 <TextView
                     android:id="@+id/templateFieldLabel"
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -230,7 +230,7 @@
 
                 <EditText
                     android:id="@+id/templateInput"
-                    style="@style/Text.OpenClone.ItemTitle"
+                    style="@style/Text.ObiClone.ItemTitle"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="6dp"
@@ -259,7 +259,7 @@
 
                 <TextView
                     android:id="@+id/nameFieldLabel"
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -274,7 +274,7 @@
 
                     <EditText
                         android:id="@+id/nameInput"
-                        style="@style/Text.OpenClone.ItemTitle"
+                        style="@style/Text.ObiClone.ItemTitle"
                         android:layout_width="0dp"
                         android:layout_height="52dp"
                         android:layout_weight="1"
@@ -294,7 +294,7 @@
 
                     <ImageButton
                         android:id="@+id/clearNameButton"
-                        style="@style/Widget.OpenClone.IconButton"
+                        style="@style/Widget.ObiClone.IconButton"
                         android:layout_marginStart="4dp"
                         android:contentDescription="@string/cd_clear_name"
                         android:padding="14dp"
@@ -303,7 +303,7 @@
                 </LinearLayout>
 
                 <TextView
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -318,7 +318,7 @@
 
                     <EditText
                         android:id="@+id/packageInput"
-                        style="@style/Text.OpenClone.Body"
+                        style="@style/Text.ObiClone.Body"
                         android:layout_width="0dp"
                         android:layout_height="52dp"
                         android:layout_weight="1"
@@ -339,7 +339,7 @@
 
                     <ImageButton
                         android:id="@+id/resetPackageButton"
-                        style="@style/Widget.OpenClone.IconButton"
+                        style="@style/Widget.ObiClone.IconButton"
                         android:layout_marginStart="4dp"
                         android:contentDescription="@string/cd_reset_package"
                         android:padding="14dp"
@@ -348,32 +348,89 @@
                 </LinearLayout>
 
                 <TextView
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:text="@string/label_app_icon" />
 
-                <ImageView
-                    android:id="@+id/iconPreview"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_icon_squircle"
-                    android:contentDescription="@string/cd_app_icon"
-                    android:padding="7dp"
-                    android:scaleType="fitCenter"
-                    tools:src="@mipmap/ic_launcher" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/iconPreview"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:background="@drawable/bg_icon_squircle"
+                        android:clickable="true"
+                        android:contentDescription="@string/cd_change_clone_icon"
+                        android:focusable="true"
+                        android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                        android:padding="7dp"
+                        android:scaleType="fitCenter"
+                        tools:src="@mipmap/ic_launcher" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/iconStatusText"
+                            style="@style/Text.ObiClone.Body"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/icon_master_status" />
+
+                        <TextView
+                            style="@style/Text.ObiClone.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/icon_tap_hint" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/changeIconButton"
+                        style="@style/Widget.ObiClone.Button.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/change_icon" />
+
+                    <Button
+                        android:id="@+id/removeIconButton"
+                        style="@style/Widget.ObiClone.Button.Outline"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/remove_icon"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <TextView
-                    style="@style/Text.OpenClone.Label"
+                    style="@style/Text.ObiClone.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:text="@string/label_marker_color" />
 
                 <TextView
-                    style="@style/Text.OpenClone.Caption"
+                    style="@style/Text.ObiClone.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
@@ -392,13 +449,27 @@
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
 
-                <Button
-                    android:id="@+id/changeIconButton"
-                    style="@style/Widget.OpenClone.Button.Secondary"
+                <TextView
+                    style="@style/Text.ObiClone.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/label_icon_badge" />
+
+                <EditText
+                    android:id="@+id/badgeInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/change_icon" />
+                    android:background="@drawable/bg_input"
+                    android:hint="@string/icon_badge_hint"
+                    android:inputType="textCapCharacters"
+                    android:maxLength="2"
+                    android:maxLines="1"
+                    android:padding="12dp"
+                    android:textColor="@color/accent_white"
+                    android:textColorHint="@color/text_muted"
+                    android:textSize="15sp" />
             </LinearLayout>
 
             <!-- Opsi Lanjutan -->
@@ -422,7 +493,7 @@
                     android:paddingEnd="16dp">
 
                     <TextView
-                        style="@style/Text.OpenClone.SectionTitle"
+                        style="@style/Text.ObiClone.SectionTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -454,7 +525,7 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            style="@style/Text.OpenClone.Detail"
+                            style="@style/Text.ObiClone.Detail"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -462,7 +533,7 @@
 
                         <TextView
                             android:id="@+id/advancedVersionValue"
-                            style="@style/Text.OpenClone.Detail"
+                            style="@style/Text.ObiClone.Detail"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/accent_white"
@@ -476,7 +547,7 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            style="@style/Text.OpenClone.Detail"
+                            style="@style/Text.ObiClone.Detail"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -484,7 +555,7 @@
 
                         <TextView
                             android:id="@+id/advancedSplitsValue"
-                            style="@style/Text.OpenClone.Detail"
+                            style="@style/Text.ObiClone.Detail"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/accent_white"
@@ -508,13 +579,13 @@
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/Text.OpenClone.Detail"
+                                style="@style/Text.ObiClone.Detail"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/advanced_strip_ad_id" />
 
                             <TextView
-                                style="@style/Text.OpenClone.Caption"
+                                style="@style/Text.ObiClone.Caption"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -546,7 +617,7 @@
 
         <Button
             android:id="@+id/createButton"
-            style="@style/Widget.OpenClone.Button.Primary"
+            style="@style/Widget.ObiClone.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:drawableStart="@drawable/ic_copy"

@@ -28,7 +28,7 @@
 
         <TextView
             android:id="@+id/navAppsLabel"
-            style="@style/Text.OpenClone.NavLabel"
+            style="@style/Text.ObiClone.NavLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
@@ -55,7 +55,7 @@
 
         <TextView
             android:id="@+id/navHistoryLabel"
-            style="@style/Text.OpenClone.NavLabel"
+            style="@style/Text.ObiClone.NavLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
@@ -82,7 +82,7 @@
 
         <TextView
             android:id="@+id/navSettingsLabel"
-            style="@style/Text.OpenClone.NavLabel"
+            style="@style/Text.ObiClone.NavLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"

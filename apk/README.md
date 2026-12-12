@@ -1,55 +1,52 @@
-# APK folder
+# Rilis APK ObiClone
 
-APK binaries are **not** stored in this repository. Every build is published as a
-GitHub Release, which keeps the Git history small and makes each download
-traceable to a version and a commit.
+Biner APK **tidak** disimpan di repo ini. Setiap build diterbitkan sebagai
+GitHub Release supaya riwayat Git tetap kecil dan setiap unduhan bisa
+dilacak ke versi dan commit-nya.
 
-## Download
+## Unduh
 
-| What | Where |
+| Kebutuhan | Tautan |
 | --- | --- |
-| Latest version | [Releases — latest](https://github.com/Nbill27/openclone/releases/latest) |
-| Older versions | [All releases](https://github.com/Nbill27/openclone/releases) |
-| Just built one yourself | The `OpenClone-apk` artifact of the latest [Actions run](https://github.com/Nbill27/openclone/actions) |
+| Versi terbaru untuk update otomatis | [ObiClone.apk di release `terbaru`](https://github.com/dawala-siob/obicclone/releases/download/terbaru/ObiClone.apk) |
+| Semua release | [Releases](https://github.com/dawala-siob/obicclone/releases) |
+| Build CI terakhir | Artifact `ObiClone-apk` pada [Actions run](https://github.com/dawala-siob/obicclone/actions) terbaru |
 
-Each release attaches `OpenClone-<version>-release.apk` and records its size and
-SHA-256 in the release notes.
+Release `terbaru` selalu berisi `ObiClone.apk` dan `version.json`.
+`version.json` dibaca aplikasi untuk update otomatis dan berisi
+`versionCode`, `versionName`, `apkUrl`, `sha256`, dan catatan rilis.
 
-## How to install
+Pasang sekali dari tautan di atas. Pembaruan berikutnya bisa diperiksa dari
+dalam aplikasi lewat Pengaturan → Periksa pembaruan; Android tetap meminta
+satu konfirmasi pasang.
 
-1. Download the APK from the Releases page onto your phone.
-2. Open the file from a file manager.
-3. When Android asks, allow **Install unknown apps** for the file manager or
-   browser you are using.
-4. Tap **Install**, then **Open**.
+Syarat: Android 8.0 (API 26) atau lebih baru. Setelah terpasang, ObiClone
+memerlukan izin **Pasang aplikasi tak dikenal** untuk memasang hasil clone.
 
-Or through ADB, if the phone is connected and USB debugging is enabled:
-
-```bash
-adb install -r OpenClone-<version>-release.apk
-```
-
-## Notes
-
-- Releases are signed with a stable release key, so a newer version installs as
-  an update over the previous one without uninstalling.
-- The signing key is **not** in this repository. CI reads it from the
-  `OPENCLONE_KEYSTORE_BASE64`, `OPENCLONE_KEYSTORE_PASSWORD`,
-  `OPENCLONE_KEY_ALIAS`, and `OPENCLONE_KEY_PASSWORD` repository secrets. When
-  those secrets are missing, CI falls back to an unsigned-key debug build.
-- After installing, OpenClone itself needs the **Install unknown apps**
-  permission, because the clones it produces are also installed as APKs.
-- These builds contain no ads, no tracking, and no network access.
-
-## Publishing a new version
-
-1. Bump `appVersionCode` and `appVersionName` in `app/build.gradle.kts`.
-2. Push to `main` and let CI pass.
-3. Tag and push:
+## Build sendiri
 
 ```bash
-git tag v0.4.2
-git push origin v0.4.2
+git clone https://github.com/dawala-siob/obicclone.git
+cd obicclone
+./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
 
-The `build.yml` workflow builds the APK and attaches it to the release.
+Untuk build release bertanda tangan, sediakan `signing.properties` di root
+proyek atau variabel lingkungan `OBICLONE_KEYSTORE`,
+`OBICLONE_KEYSTORE_PASSWORD`, `OBICLONE_KEY_ALIAS`, dan
+`OBICLONE_KEY_PASSWORD`. Tanpa keduanya, `assembleRelease` menghasilkan APK
+tanpa tanda tangan.
+
+Kunci penandatangan rilis tidak disimpan di repo. Di CI, kunci disediakan
+lewat secret repo `OBICLONE_KEYSTORE_BASE64`, `OBICLONE_KEYSTORE_PASSWORD`,
+`OBICLONE_KEY_ALIAS`, dan `OBICLONE_KEY_PASSWORD`, atau dibuat dan disimpan
+di cache Actions. Cache yang kedaluwarsa dapat mengganti kunci dan memutus
+update menimpa instalasi lama, jadi secret repo adalah jalur jangka panjang
+yang disarankan.
+
+## Lisensi
+
+ObiClone diterbitkan dengan lisensi MIT. Pemberitahuan copyright dan izin
+MIT yang wajib dipertahankan ada di berkas [LICENSE](../LICENSE).
+
+Copyright (c) 2026 Nabil Deja.
