@@ -92,19 +92,33 @@ class CloneIconTest {
     }
 
     @Test
-    fun `iconGeometry keeps content ring and badge inside launcher safe zone`() {
+    fun `iconGeometry full bleed content ring and badge inside mask`() {
         val g = iconGeometry(512)
-        // Konten utama di zona aman tengah, tidak full-bleed.
-        assertTrue(g.contentInset >= 512 * 0.14f)
-        assertTrue(g.contentInset + g.contentSize <= 512 * 0.86f)
+        // Konten ikon aplikasi full-bleed, bukan mengecil di tengah latar.
+        assertEquals(0f, g.contentInset, 0.001f)
+        assertEquals(512f, g.contentSize, 0.001f)
         // Cincin jauh dari tepi mask.
-        assertTrue(g.ringInset - g.ringWidth / 2f >= 512 * 0.08f)
+        assertTrue(g.ringInset - g.ringWidth / 2f >= 512 * 0.05f)
         // Badge utuh di dalam kanvas dan menjauhi sudut mask squircle.
         assertTrue(g.badgeCenter + g.badgeRadius <= 512 * 0.90f)
         val diag = g.badgeCenter + g.badgeRadius * 0.7071f
         assertTrue(diag <= 512 * 0.86f)
-        // Badge cukup besar untuk terbaca di launcher.
         assertTrue(g.badgeRadius * 2f >= 512 * 0.22f)
+    }
+
+    @Test
+    fun `iconPngSizeForDensity never fills anydpi with png`() {
+        // anydpi hanya untuk vector/adaptive XML; PNG di sana didekode
+        // sistem jadi bitmap mungil lalu diperbesar pixelated.
+        assertEquals(null, iconPngSizeForDensity(DENSITY_ANY))
+        assertEquals(512, iconPngSizeForDensity(DENSITY_NONE))
+        assertEquals(512, iconPngSizeForDensity(0))
+        assertEquals(512, iconPngSizeForDensity(640))
+        assertEquals(384, iconPngSizeForDensity(480))
+        assertEquals(256, iconPngSizeForDensity(320))
+        assertEquals(192, iconPngSizeForDensity(240))
+        assertEquals(128, iconPngSizeForDensity(160))
+        assertEquals(96, iconPngSizeForDensity(120))
     }
 
     @Test
